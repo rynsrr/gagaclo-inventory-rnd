@@ -416,7 +416,8 @@ function BoxDetail({ box }) {
       (item.style || item.deskripsi || item.name || '').toLowerCase().includes(q) ||
       (item.size || '').toLowerCase().includes(q) ||
       (item.color || '').toLowerCase().includes(q) ||
-      (item.sampleNo || '').toLowerCase().includes(q)
+      (item.sampleNo || '').toLowerCase().includes(q) ||
+      (item.track || '').toLowerCase().includes(q)
     );
   });
 
@@ -431,6 +432,12 @@ function BoxDetail({ box }) {
           const codeA = String(a.kode || a.sku || '').trim();
           const codeB = String(b.kode || b.sku || '').trim();
           cmp = codeA.localeCompare(codeB, undefined, { numeric: true, sensitivity: 'base' });
+          break;
+        }
+        case 'track': {
+          const trackA = String(a.track || '').trim();
+          const trackB = String(b.track || '').trim();
+          cmp = trackA.localeCompare(trackB, undefined, { numeric: true, sensitivity: 'base' });
           break;
         }
         case 'style': {
@@ -722,7 +729,7 @@ function BoxDetail({ box }) {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari kode / style / size..."
+                    placeholder="Cari kode / track / style / size..."
                     className="pl-8 pr-3 py-1.5 bg-[#f5f5f7] border border-black/[0.08] rounded-full text-xs text-[#1d1d1f] placeholder:text-[#86868b] w-48 focus:outline-hidden focus:ring-2 focus:ring-[#0071e3]/20 focus:bg-white transition"
                   />
                 </div>
@@ -1004,6 +1011,11 @@ function BoxDetail({ box }) {
                             Sample No: <strong className="text-slate-800">{item.sampleNo}</strong>
                           </p>
                         )}
+                        {item.track && item.track !== '' && item.track !== '-' && item.track !== 'NA' && (
+                          <p className="text-[11px] text-indigo-700 font-mono mt-0.5">
+                            Track: <strong className="text-indigo-900">{item.track}</strong>
+                          </p>
+                        )}
                       </div>
 
                       {/* Info Chips: Size, Warna, Qty, Penginput */}
@@ -1139,13 +1151,14 @@ function BoxDetail({ box }) {
                             title="Pilih / Batal Pilih Semua"
                           />
                         </th>
-                        {renderSortableHeader('code', 'Kode / Sample', 'left', 'w-[17%]')}
-                        {renderSortableHeader('style', 'Style & Deskripsi', 'left', 'w-[26%]')}
-                        {renderSortableHeader('size', 'Size & Warna', 'left', 'w-[13%]')}
+                        {renderSortableHeader('code', 'Kode / Sample', 'left', 'w-[15%]')}
+                        {renderSortableHeader('track', 'Track', 'left', 'w-[11%]')}
+                        {renderSortableHeader('style', 'Style & Deskripsi', 'left', 'w-[22%]')}
+                        {renderSortableHeader('size', 'Size & Warna', 'left', 'w-[12%]')}
                         {renderSortableHeader('qty', 'Jumlah', 'center', 'w-[7%]')}
-                        {renderSortableHeader('inputter', 'Penginput', 'center', 'w-[12%]')}
-                        {renderSortableHeader('status', 'Status', 'center', 'w-[10%]')}
-                        <th className="py-2.5 px-2 text-right w-[15%]">Aksi</th>
+                        {renderSortableHeader('inputter', 'Penginput', 'center', 'w-[10%]')}
+                        {renderSortableHeader('status', 'Status', 'center', 'w-[9%]')}
+                        <th className="py-2.5 px-2 text-right w-[14%]">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1198,6 +1211,22 @@ function BoxDetail({ box }) {
                                   </span>
                                 )}
                               </div>
+                            </td>
+
+                            {/* Track */}
+                            <td className="py-2 px-2 min-w-0">
+                              {item.track && item.track !== '-' && item.track !== 'NA' ? (
+                                <span
+                                  className="inline-block max-w-full font-mono font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded text-[11px] truncate"
+                                  title={`Track: ${item.track}`}
+                                >
+                                  {item.track}
+                                </span>
+                              ) : (
+                                <span className="text-xs font-mono text-slate-400">
+                                  {item.track || 'NA'}
+                                </span>
+                              )}
                             </td>
 
                             {/* Style & Deskripsi */}
