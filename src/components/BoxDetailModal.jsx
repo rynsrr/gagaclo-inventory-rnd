@@ -94,6 +94,7 @@ function BoxDetail({ box }) {
     return false;
   };
   const [copiedId, setCopiedId] = useState(null);
+  const [codeWrittenFilter, setCodeWrittenFilter] = useState('ALL'); // 'ALL' | 'UNWRITTEN' | 'WRITTEN'
   const [dispatchModalItem, setDispatchModalItem] = useState(null);
   const [dispatchPreselectedItems, setDispatchPreselectedItems] = useState([]);
   const [sortField, setSortField] = useState('style'); // 'code' | 'style' | 'size' | 'qty' | 'inputter' | 'status'
@@ -406,8 +407,35 @@ function BoxDetail({ box }) {
     setTimeout(() => setIsSavingNotes(false), 600);
   };
 
+  const isCodeWritten = (item) => Array.isArray(item?.tags) && item.tags.includes('kode_tertulis');
+
+  const handleToggleCodeWritten = async (e, item) => {
+    e?.stopPropagation();
+    const currentTags = Array.isArray(item?.tags) ? item.tags : [];
+    const alreadyWritten = currentTags.includes('kode_tertulis');
+    const nextTags = alreadyWritten
+      ? currentTags.filter((t) => t !== 'kode_tertulis')
+      : [...currentTags, 'kode_tertulis'];
+    try {
+      await updateItem(item.id, { tags: nextTags });
+      showNotification?.(
+        alreadyWritten
+          ? `Tanda kode tertulis untuk ${item.kode || item.sku} dibatalkan.`
+          : `✓ ${item.kode || item.sku} ditandai sudah ditulis di sample asli.`,
+        alreadyWritten ? 'info' : 'success',
+        2200
+      );
+    } catch {
+      // Error toast already handled by updateItem
+    }
+  };
+
+  const writtenCountInBox = itemsInBox.filter(isCodeWritten).length;
+
   const filteredItems = itemsInBox.filter(item => {
     if (filterStatus !== 'ALL' && item.status !== filterStatus) return false;
+    if (codeWrittenFilter === 'WRITTEN' && !isCodeWritten(item)) return false;
+    if (codeWrittenFilter === 'UNWRITTEN' && isCodeWritten(item)) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     return (
@@ -735,6 +763,37 @@ function BoxDetail({ box }) {
                 </div>
               )}
 
+              {/* Progress & Filter Kode Tertulis di Sample Asli */}
+              {itemsInBox.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCodeWrittenFilter((prev) =>
+                      prev === 'ALL' ? 'UNWRITTEN' : prev === 'UNWRITTEN' ? 'WRITTEN' : 'ALL'
+                    )
+                  }
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer border ${
+                    codeWrittenFilter === 'WRITTEN'
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : codeWrittenFilter === 'UNWRITTEN'
+                        ? 'bg-amber-100 text-amber-800 border-amber-300'
+                        : writtenCountInBox === itemsInBox.length
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                          : 'bg-[#f5f5f7] text-[#1d1d1f] border-black/[0.08] hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
+                  }`}
+                  title="Klik untuk filter: Semua -> Belum Ditulis -> Sudah Ditulis"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {codeWrittenFilter === 'UNWRITTEN'
+                      ? `Belum Ditulis (${itemsInBox.length - writtenCountInBox})`
+                      : codeWrittenFilter === 'WRITTEN'
+                        ? `Sudah Ditulis (${writtenCountInBox})`
+                        : `Tertulis: ${writtenCountInBox}/${itemsInBox.length}`}
+                  </span>
+                </button>
+              )}
+
               {/* Reset Urutan jika sedang bukan default */}
               {(sortField !== 'style' || sortDirection !== 'asc') && (
                 <button
@@ -1047,6 +1106,21 @@ function BoxDetail({ box }) {
                           {canEditItem(item) && (
                             <button
                               type="button"
+                              onClick={(e) => handleToggleCodeWritten(e, item)}
+                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                                isCodeWritten(item)
+                                  ? 'bg-emerald-600 text-white border-emerald-600'
+                                  : 'bg-white text-slate-600 border-slate-300 hover:border-emerald-400 hover:text-emerald-700'
+                              }`}
+                              title={isCodeWritten(item) ? 'Sudah ditulis kodenya di sample asli (klik untuk batal)' : 'Tandai sudah ditulis kodenya di sample asli'}
+                            >
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>{isCodeWritten(item) ? 'Tertulis' : 'Tulis Kode'}</span>
+                            </button>
+                          )}
+                          {canEditItem(item) && (
+                            <button
+                              type="button"
                               onClick={() => setItemModalConfig({ isOpen: true, item, targetBoxNumber: box.boxNumber })}
                               className="px-2 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-semibold flex items-center gap-1 transition"
                             >
@@ -1164,13 +1238,16 @@ function BoxDetail({ box }) {
                     <tbody className="divide-y divide-slate-100">
                       {sortedItems.map((item, idx) => {
                         const isSelected = selectedItemIds.has(item.id);
+                        const written = isCodeWritten(item);
                         return (
                           <tr
                             key={item.id}
                             className={`transition hover:bg-blue-50/60 ${
                               isSelected 
                                 ? 'bg-blue-50/80 font-medium' 
-                                : (idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/40')
+                                : written
+                                  ? 'bg-emerald-50/50'
+                                  : (idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/40')
                             }`}
                           >
                             {/* Checkbox */}
@@ -1293,7 +1370,22 @@ function BoxDetail({ box }) {
 
                             {/* Status */}
                             <td className="py-2 px-1 text-center">
-                              {getStatusBadge(item.status)}
+                              <div className="flex flex-col items-center gap-1">
+                                {getStatusBadge(item.status)}
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleToggleCodeWritten(e, item)}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                                    written
+                                      ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700 shadow-2xs'
+                                      : 'bg-white text-slate-600 border-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300'
+                                  }`}
+                                  title={written ? 'Kode sudah ditulis di sample asli (klik untuk membatalkan)' : 'Klik untuk menandai kode sudah ditulis di sample asli'}
+                                >
+                                  <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                  <span>{written ? 'Tertulis' : 'Tulis Kode'}</span>
+                                </button>
+                              </div>
                             </td>
 
                             {/* Actions */}

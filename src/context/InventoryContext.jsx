@@ -2335,7 +2335,7 @@ export const InventoryProvider = ({ children }) => {
       (oldItem.createdBy && String(currentUser.name).trim().toLowerCase() === String(oldItem.createdBy).trim().toLowerCase())
     );
     const isBoxOwner = currentUser && oldOwner && String(currentUser.name).trim().toLowerCase() === String(oldOwner).trim().toLowerCase();
-    const canModify = !currentUser || isSuperuser(currentUser) || isHelper(currentUser) || isBoxOwner || isInputter;
+    const canModify = !currentUser || isSuperuser(currentUser) || isHelper(currentUser) || isBoxOwner || isInputter || !oldOwner;
 
     if (!canModify) {
       const errMsg = `Akses ditolak: Data sampel ini berada di Box #${oldItem.boxNumber} milik PIC "${oldOwner}". Anda sedang login sebagai "${currentUser.name}". Satu user tidak dapat mengedit data user lain.`;
