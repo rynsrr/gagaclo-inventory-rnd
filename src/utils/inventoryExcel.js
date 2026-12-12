@@ -1,3 +1,9 @@
+import {
+  formatPicToPpicLabel,
+  getBoxDisplayNumber,
+  parseBoxInputToNumber,
+} from './boxDisplayUtils.js';
+
 export const IMPORT_HEADERS = [
   'Kode', 'Deskripsi', 'Warna', 'Jumlah', 'Nomor Box',
   'Satuan', 'Jenis Sample', 'Sample No', 'Size', 'Buyer No', 'Track', 'Tanggal',
@@ -67,26 +73,34 @@ export function parseInventoryRows(rows, boxes) {
     const [kode, description, color, quantity, boxNumber, unit, jenisSample,
       sampleNo, size, buyerNo, track, rawDateIn] = values;
     const dateIn = normalizeImportDate(rawDateIn);
-    const box = boxesByNumber.get(Number(boxNumber));
+    const cleanedBoxInput = String(boxNumber ?? '').trim().replace(/\s*-\s*PG(\s*\(.*\))?$/i, '').trim();
+    const resolvedBoxNumber = parseBoxInputToNumber(cleanedBoxInput, boxes);
+    const box = resolvedBoxNumber !== null ? boxesByNumber.get(Number(resolvedBoxNumber)) : undefined;
     const qty = Number(quantity);
     const sourceRow = headerRowIndex + index + 2;
     const invalid = message => { throw new Error(`Baris ${sourceRow}: ${message}`); };
 
     if (!description || !color) invalid('isi Deskripsi dan Warna.');
     if (!Number.isSafeInteger(qty) || qty < 1 || qty > 2147483647) invalid('Jumlah harus bilangan bulat positif.');
-    if (!box) invalid('Nomor Box tidak terdaftar.');
-    if (box.isFull) invalid(`Box ${box.boxNumber} ditandai penuh.`);
+    if (!box) invalid(`Nomor Box "${boxNumber}" tidak terdaftar.`);
+    if (box.isFull) invalid(`Box ${getBoxDisplayNumber(box)} ditandai penuh.`);
     if (!isValidImportDate(dateIn)) {
       invalid('Tanggal harus YYYY-MM-DD atau NA bila tidak tersedia.');
     }
 
+    const displayBox = getBoxDisplayNumber(box);
+    const ppicLabel = formatPicToPpicLabel(box);
+    const placeText = ppicLabel
+      ? `BOX ${displayBox} (${box.rackName} - ${ppicLabel})`
+      : `BOX ${displayBox} (${box.rackName})`;
+
     items.push({
       kode, sku: kode, name: description, description, deskripsi: description,
-      style: description, color, qty, jumlah: qty, unit: unit.toUpperCase() || 'PCS',
+      style: description, color, qty, jumlah: qty, unit: unit.toUpperCase() || 'PCE',
       jenisSample: jenisSample.toUpperCase() || 'DEVELOP', sampleNo, size, buyerNo,
-      track: track || '-', dateIn, tanggal: dateIn, boxNumber: box.boxNumber,
+      track: track || 'NA', dateIn, tanggal: dateIn, boxNumber: box.boxNumber,
       rackId: box.rackId, rackName: box.rackName, picName: box.picName, category: box.category,
-      place: `BOX ${box.boxNumber} (${box.rackName} - ${box.picName})`,
+      place: placeText,
     });
     sourceRows.push(sourceRow);
   });

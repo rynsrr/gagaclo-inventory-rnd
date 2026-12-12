@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Download, Upload, X, CheckCircle2, AlertCircle, FileSpreadsheet, Loader2 } from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
 import { parseInventoryRows, resolveDataSheet, applyCodesToWorkbook, downloadWorkbook } from '../utils/inventoryExcel';
+import { getBoxDisplayNumber } from '../utils/boxDisplayUtils';
 
 export function InventoryImport({ isOpen, onClose }) {
   const { boxes, importInventoryItems } = useInventory();
@@ -183,7 +184,7 @@ export function InventoryImport({ isOpen, onClose }) {
                           {item.kode || <span className="text-amber-600">otomatis</span>}
                         </td>
                         <td className="px-2.5 py-1.5 text-slate-600 truncate max-w-[160px]">{item.description}</td>
-                        <td className="px-2.5 py-1.5 text-slate-600">{item.boxNumber}</td>
+                        <td className="px-2.5 py-1.5 text-slate-600 font-mono">{getBoxDisplayNumber(item.boxNumber)}</td>
                         <td className="px-2.5 py-1.5 text-slate-600">{item.qty}</td>
                       </tr>
                     ))}
