@@ -2218,7 +2218,6 @@ export const InventoryProvider = ({ children }) => {
     const createdBy = currentUser?.name || 'Royan';
     const isByHelper = isHelper({ name: createdBy }) || ['sheva', 'ade', 'tri'].includes(String(createdBy).toLowerCase());
     const trackingTags = [
-      'kode_tertulis',
       `inputted_by:${encodeURIComponent(createdBy)}`,
       ...(isByHelper ? [`helper:${encodeURIComponent(createdBy)}`] : []),
     ];
