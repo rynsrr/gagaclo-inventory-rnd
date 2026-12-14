@@ -503,9 +503,14 @@ function BoxDetail({ box }) {
           break;
         }
         case 'status': {
-          const statusA = String(a.status || '').trim();
-          const statusB = String(b.status || '').trim();
-          cmp = statusA.localeCompare(statusB);
+          const writtenA = isCodeWritten(a) ? 1 : 0;
+          const writtenB = isCodeWritten(b) ? 1 : 0;
+          cmp = writtenA - writtenB;
+          if (cmp === 0) {
+            const statusA = String(a.status || '').trim();
+            const statusB = String(b.status || '').trim();
+            cmp = statusA.localeCompare(statusB);
+          }
           break;
         }
         default:
@@ -1225,11 +1230,67 @@ function BoxDetail({ box }) {
                         </th>
                         {renderSortableHeader('code', 'Kode / Sample', 'left', 'w-[15%]')}
                         {renderSortableHeader('track', 'Track', 'left', 'w-[11%]')}
-                        {renderSortableHeader('style', 'Style & Deskripsi', 'left', 'w-[22%]')}
+                        {renderSortableHeader('style', 'Style & Deskripsi', 'left', 'w-[21%]')}
                         {renderSortableHeader('size', 'Size & Warna', 'left', 'w-[12%]')}
                         {renderSortableHeader('qty', 'Jumlah', 'center', 'w-[7%]')}
                         {renderSortableHeader('inputter', 'Penginput', 'center', 'w-[10%]')}
-                        {renderSortableHeader('status', 'Status', 'center', 'w-[9%]')}
+                        <th className="py-1.5 px-1 text-center w-[10%]">
+                          <div className="flex flex-col items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleHeaderSort('status')}
+                              className={`inline-flex items-center gap-0.5 cursor-pointer transition ${
+                                sortField === 'status' ? 'text-blue-700 font-black' : 'text-slate-700 hover:text-slate-900'
+                              }`}
+                              title="Klik untuk mengurutkan berdasarkan Sudah / Belum Tertulis"
+                            >
+                              <span>Status</span>
+                              {sortField === 'status' ? (
+                                sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-600" /> : <ArrowDown className="w-3 h-3 text-blue-600" />
+                              ) : (
+                                <ArrowUpDown className="w-2.5 h-2.5 text-slate-400" />
+                              )}
+                            </button>
+                            <div className="inline-flex items-center rounded-md bg-white border border-slate-300 p-0.5 text-[9px] font-bold normal-case tracking-normal shadow-2xs">
+                              <button
+                                type="button"
+                                onClick={() => setCodeWrittenFilter('ALL')}
+                                className={`px-1.5 py-0.5 rounded transition cursor-pointer ${
+                                  codeWrittenFilter === 'ALL'
+                                    ? 'bg-slate-800 text-white'
+                                    : 'text-slate-500 hover:text-slate-800'
+                                }`}
+                                title="Tampilkan Semua"
+                              >
+                                All
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setCodeWrittenFilter('UNWRITTEN')}
+                                className={`px-1.5 py-0.5 rounded transition cursor-pointer ${
+                                  codeWrittenFilter === 'UNWRITTEN'
+                                    ? 'bg-amber-500 text-white'
+                                    : 'text-slate-500 hover:text-amber-700'
+                                }`}
+                                title="Filter Belum Tertulis"
+                              >
+                                Belum
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setCodeWrittenFilter('WRITTEN')}
+                                className={`px-1.5 py-0.5 rounded transition cursor-pointer ${
+                                  codeWrittenFilter === 'WRITTEN'
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'text-slate-500 hover:text-emerald-700'
+                                }`}
+                                title="Filter Sudah Tertulis"
+                              >
+                                ✓
+                              </button>
+                            </div>
+                          </div>
+                        </th>
                         <th className="py-2.5 px-2 text-right w-[14%]">Aksi</th>
                       </tr>
                     </thead>
