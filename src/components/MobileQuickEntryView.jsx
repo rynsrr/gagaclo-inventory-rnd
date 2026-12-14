@@ -20,6 +20,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { getItemRecordDate, getLocalTodayIso, formatToDDMMYYYY } from '../utils/dateUtils';
+import { getBoxDisplayNumber, isLemariBoxNumber } from '../utils/boxDisplayUtils';
 import { CardPrintModal } from './CardPrintModal';
 import { TEAM_MEMBERS } from './TargetTeamBanner';
 
@@ -54,6 +55,7 @@ export const MobileQuickEntryView = ({
   const [copiedCode, setCopiedCode] = useState(null);
   const [isBoxPickerOpen, setIsBoxPickerOpen] = useState(false);
   const [boxRackFilter, setBoxRackFilter] = useState('ALL');
+  const [boxSearchQuery, setBoxSearchQuery] = useState('');
 
   // Simpan activeBoxNumber ke localStorage saat berubah
   const handleSelectBox = (num) => {
@@ -136,11 +138,40 @@ export const MobileQuickEntryView = ({
     }
   };
 
-  // Filter daftar 72 box berdasarkan rak
+  // Daftar semua Rak & Lemari yang tersedia secara dinamis (RACK 1-5 & LEMARI 1-12)
+  const rackFilterOptions = useMemo(() => {
+    const seen = new Set();
+    const racks = [];
+    boxes.forEach((b) => {
+      const name = String(b.rackName || '').trim();
+      if (name && !seen.has(name)) {
+        seen.add(name);
+        racks.push(name);
+      }
+    });
+    return ['ALL', ...racks];
+  }, [boxes]);
+
+  // Filter daftar box (Rak 1-5 & Lemari 1-12) berdasarkan rak/lemari dan pencarian (dukung "2A" maupun "A2")
   const filteredBoxes = useMemo(() => {
-    if (boxRackFilter === 'ALL') return boxes;
-    return boxes.filter((b) => b.rackName === boxRackFilter);
-  }, [boxes, boxRackFilter]);
+    const qRaw = String(boxSearchQuery || '').trim().toUpperCase().replace(/^BOX\s*#?\s*/i, '').replace(/^#/, '');
+    const revMatch = qRaw.match(/^([A-J])(\d{1,2})$/);
+    const qAlt = revMatch ? `${revMatch[2]}${revMatch[1]}` : '';
+
+    return boxes.filter((b) => {
+      if (boxRackFilter !== 'ALL' && b.rackName !== boxRackFilter) return false;
+      if (!qRaw) return true;
+      const disp = getBoxDisplayNumber(b).toUpperCase();
+      const rack = String(b.rackName || '').toUpperCase();
+      const pic = String(b.picName || '').toUpperCase();
+      return (
+        disp.includes(qRaw) ||
+        (qAlt && disp.includes(qAlt)) ||
+        rack.includes(qRaw) ||
+        pic.includes(qRaw)
+      );
+    });
+  }, [boxes, boxRackFilter, boxSearchQuery]);
 
   // Statistik Target Personal per PIC & Helper
   const allMemberTargets = useMemo(() => {
@@ -519,20 +550,22 @@ export const MobileQuickEntryView = ({
             {/* Box Card Info */}
             <div className="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl p-2.5">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 font-bold text-sm shrink-0 border border-blue-100">
-                  #{activeBoxNumber}
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 font-bold text-sm shrink-0 border border-blue-100 font-mono">
+                  {isLemariBoxNumber(activeBoxNumber) ? getBoxDisplayNumber(activeBoxNumber) : `#${activeBoxNumber}`}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-slate-900">
-                      BOX #{activeBoxNumber}
+                      BOX {getBoxDisplayNumber(activeBoxNumber)}
                     </span>
                     <span className="text-[10px] font-medium px-2 py-0.2 rounded-full bg-white border border-slate-200 text-slate-500">
-                      {currentBox.rackName || 'RAK 1'}
+                      {currentBox.rackName || 'RACK 1'}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    PIC: <strong>@{currentBox.picName || 'Royan'}</strong> &bull; {currentBoxItems.length} item ({currentBoxPcs} PCE)
+                    {isLemariBoxNumber(activeBoxNumber) || !currentBox.picName
+                      ? <><strong>Campur (Lemari)</strong> &bull; {currentBoxItems.length} item ({currentBoxPcs} PCE)</>
+                      : <>PIC: <strong>@{currentBox.picName}</strong> &bull; {currentBoxItems.length} item ({currentBoxPcs} PCE)</>}
                   </p>
                 </div>
               </div>
@@ -549,8 +582,15 @@ export const MobileQuickEntryView = ({
             {/* Accordion Box Picker */}
             {isBoxPickerOpen && (
               <div className="pt-2 border-t border-slate-100 space-y-2 animate-in fade-in duration-150">
+                <input
+                  type="text"
+                  value={boxSearchQuery}
+                  onChange={(e) => setBoxSearchQuery(e.target.value)}
+                  placeholder="Cari box / lemari (misal: 2A, 8A, A2, 16)..."
+                  className="w-full px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white"
+                />
                 <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1">
-                  {['ALL', 'RAK 1', 'RAK 2', 'RAK 3', 'RAK 4', 'RAK 5'].map((rk) => (
+                  {rackFilterOptions.map((rk) => (
                     <button
                       key={rk}
                       type="button"
@@ -558,17 +598,21 @@ export const MobileQuickEntryView = ({
                       className={`px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap transition cursor-pointer ${
                         boxRackFilter === rk
                           ? 'bg-slate-900 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          : rk.startsWith('LEMARI')
+                            ? 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
                     >
-                      {rk === 'ALL' ? 'Semua Rak' : rk}
+                      {rk === 'ALL' ? 'Semua' : rk}
                     </button>
                   ))}
                 </div>
 
-                <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5 max-h-48 overflow-y-auto p-1 bg-slate-50/60 rounded-xl border border-slate-100">
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5 max-h-52 overflow-y-auto p-1 bg-slate-50/60 rounded-xl border border-slate-100">
                   {filteredBoxes.map((b) => {
                     const bNum = Number(b.boxNumber);
+                    const disp = getBoxDisplayNumber(b);
+                    const isLemari = isLemariBoxNumber(bNum);
                     const isSelected = bNum === activeBoxNumber;
                     return (
                       <button
@@ -578,12 +622,16 @@ export const MobileQuickEntryView = ({
                         className={`p-1.5 rounded-lg text-center transition cursor-pointer border ${
                           isSelected
                             ? 'bg-blue-600 text-white border-blue-600 shadow-xs font-bold'
-                            : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200/80'
+                            : isLemari
+                              ? 'bg-amber-50/70 hover:bg-amber-100/80 text-amber-950 border-amber-200/80'
+                              : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200/80'
                         }`}
                       >
-                        <div className="text-[11px] font-mono leading-tight">#{bNum}</div>
-                        <div className={`text-[8px] truncate ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
-                          {b.picName || 'PIC'}
+                        <div className="text-[11px] font-mono font-bold leading-tight">
+                          {isLemari ? disp : `#${disp}`}
+                        </div>
+                        <div className={`text-[8px] truncate ${isSelected ? 'text-white/80' : isLemari ? 'text-amber-700' : 'text-slate-400'}`}>
+                          {isLemari ? (b.rackName || 'LEMARI') : (b.picName || 'PIC')}
                         </div>
                       </button>
                     );
@@ -615,12 +663,12 @@ export const MobileQuickEntryView = ({
                     Formulir Utama Input Sampel
                   </div>
                   <div className="text-[11px] text-blue-100 mt-0.5 font-normal">
-                    Langsung buka formulir input untuk Box #{activeBoxNumber}
+                    Langsung buka formulir input untuk BOX {getBoxDisplayNumber(activeBoxNumber)}
                   </div>
                 </div>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white shrink-0 border border-white/25">
-                BOX #{activeBoxNumber}
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white shrink-0 border border-white/25 font-mono">
+                BOX {getBoxDisplayNumber(activeBoxNumber)}
               </span>
             </button>
           </div>
@@ -675,8 +723,8 @@ export const MobileQuickEntryView = ({
                         <span className="text-[11px] font-mono font-bold text-blue-600">
                           {item.kode || item.itemCode || '-'}
                         </span>
-                        <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                          BOX #{item.boxNumber}
+                        <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 font-mono">
+                          BOX {getBoxDisplayNumber(item.boxNumber)}
                         </span>
                       </div>
                       <div className="text-xs font-bold text-slate-900 truncate mt-0.5">
@@ -739,8 +787,8 @@ export const MobileQuickEntryView = ({
               </div>
               <p className="text-[11px] text-slate-500 max-w-[260px] mx-auto leading-relaxed">
                 {filterMode === 'my'
-                  ? `Gunakan tombol kamera di atas untuk mencatat sampel fisik ke BOX #${activeBoxNumber}.`
-                  : `Stasiun siap. Arahkan kamera ke tag sampel fisik untuk mulai mengisi BOX #${activeBoxNumber}.`}
+                  ? `Gunakan tombol kamera di atas untuk mencatat sampel fisik ke BOX ${getBoxDisplayNumber(activeBoxNumber)}.`
+                  : `Stasiun siap. Arahkan kamera ke tag sampel fisik untuk mulai mengisi BOX ${getBoxDisplayNumber(activeBoxNumber)}.`}
               </p>
             </div>
           )}

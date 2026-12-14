@@ -81,7 +81,7 @@ export function formatTodayDate() {
 }
 
 import { formatToDDMMYYYY } from '../utils/dateUtils';
-import { getBoxDisplayNumber, formatPicToPpicLabel } from '../utils/boxDisplayUtils';
+import { getBoxDisplayNumber, formatPicToPpicLabel, parseBoxInputToNumber } from '../utils/boxDisplayUtils';
 export { formatToDDMMYYYY };
 
 function formatBoxPlaceLabel(boxObj, fallbackBoxNum) {
@@ -302,8 +302,9 @@ const ItemModalContent = () => {
 
   // Handle box selection change
   const handleBoxSelect = (selectedPlaceValue) => {
-    const match = selectedPlaceValue.match(/BOX\s+(\d+)/i);
-    const boxNum = match ? Number(match[1]) : formData.boxNumber;
+    const tokenMatch = String(selectedPlaceValue || '').match(/BOX\s*#?\s*([0-9A-J]+)/i);
+    const parsedNum = tokenMatch ? parseBoxInputToNumber(tokenMatch[1], boxes) : null;
+    const boxNum = parsedNum ?? formData.boxNumber;
     const targetBox = boxes.find(b => Number(b.boxNumber) === Number(boxNum));
     const properPlace = targetBox
       ? formatBoxPlaceLabel(targetBox, targetBox.boxNumber)
@@ -509,7 +510,7 @@ const ItemModalContent = () => {
         <div className="no-print px-4 sm:px-5 py-3 sm:py-3.5 pt-[max(env(safe-area-inset-top),12px)] flex items-center justify-between border-b border-white/[0.08] bg-[#161618] text-white shrink-0">
           <div className="flex items-center space-x-2 min-w-0">
             <span className="inline-flex items-center text-xs font-semibold text-white bg-white/10 px-2.5 sm:px-3 py-1 rounded-full border border-white/15 truncate">
-              BOX #{formData.boxNumber} ({currentBoxObj?.rackName || 'LANTAI'} - {currentBoxObj?.picName || 'Royan'})
+              {formatBoxPlaceLabel(currentBoxObj, formData.boxNumber)}
             </span>
             {isEditing && (itemModalConfig.item?.kode || itemModalConfig.item?.sku) && (
               <span className="hidden sm:inline-flex items-center text-xs font-mono font-medium text-white/80 bg-white/10 px-2.5 py-0.5 rounded-full border border-white/10 shrink-0">
