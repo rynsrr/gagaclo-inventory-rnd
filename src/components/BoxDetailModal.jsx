@@ -453,56 +453,19 @@ function BoxDetail({ box }) {
       const displayBox = getBoxDisplayNumber(box);
       const todayIso = new Date().toISOString().slice(0, 10);
 
-      const header = [
-        'No',
-        'Kode',
-        'Track',
-        'Jenis Sample',
-        'Style & Deskripsi',
-        'Sample No',
-        'Size',
-        'Warna',
-        'Jumlah',
-        'Satuan',
-        'Buyer No',
-        'Tanggal',
-        'Box / Lokasi',
-        'Status Kode',
-      ];
+      const header = ['Kode', 'Style', 'Lokasi'];
 
-      const rows = writtenItems.map((it, idx) => [
-        idx + 1,
+      const rows = writtenItems.map((it) => [
         it.kode || it.sku || '-',
-        it.track || 'NA',
-        it.jenisSample || 'DEVELOP',
         it.style || it.deskripsi || it.name || '-',
-        it.sampleNo || 'NA',
-        it.size || 'NA',
-        it.color || 'NA',
-        Number(it.jumlah !== undefined && it.jumlah !== null ? it.jumlah : it.qty) || 1,
-        String(it.satuan || it.unit || 'PCE').toUpperCase() === 'PCS' ? 'PCE' : (it.satuan || it.unit || 'PCE'),
-        it.buyerNo || 'NA',
-        it.tanggal || it.dateIn || 'NA',
-        it.place || `BOX ${displayBox} (${box.rackName || ''})`,
-        'TERTULIS',
+        `BOX ${displayBox} (${box.rackName || 'LANTAI'})`,
       ]);
 
       const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
       ws['!cols'] = [
-        { wch: 5 },
-        { wch: 15 },
         { wch: 16 },
-        { wch: 14 },
-        { wch: 38 },
-        { wch: 14 },
-        { wch: 10 },
-        { wch: 14 },
-        { wch: 9 },
-        { wch: 9 },
-        { wch: 11 },
-        { wch: 13 },
+        { wch: 42 },
         { wch: 24 },
-        { wch: 12 },
       ];
 
       const wb = XLSX.utils.book_new();
