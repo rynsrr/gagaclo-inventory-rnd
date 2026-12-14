@@ -436,12 +436,19 @@ function BoxDetail({ box }) {
   const handleExportWrittenExcel = async () => {
     const writtenItems = itemsInBox
       .filter(isCodeWritten)
-      .sort((a, b) =>
-        String(a.kode || a.sku || '').localeCompare(String(b.kode || b.sku || ''), undefined, {
+      .sort((a, b) => {
+        const styleA = String(a.style || a.deskripsi || a.name || '').trim();
+        const styleB = String(b.style || b.deskripsi || b.name || '').trim();
+        const styleCmp = styleA.localeCompare(styleB, undefined, {
           numeric: true,
           sensitivity: 'base',
-        })
-      );
+        });
+        if (styleCmp !== 0) return styleCmp;
+        return String(a.kode || a.sku || '').localeCompare(String(b.kode || b.sku || ''), undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        });
+      });
 
     if (writtenItems.length === 0) {
       showNotification?.('Belum ada item yang ditandai Tertulis di box ini.', 'info', 2500);
