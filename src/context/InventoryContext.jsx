@@ -2107,6 +2107,7 @@ export const InventoryProvider = ({ children }) => {
     const isByHelper = isHelper({ name: createdBy }) || ['sheva', 'ade', 'tri'].includes(String(createdBy).toLowerCase()) || isHelper(currentUser);
 
     const trackingTags = [
+      'kode_tertulis',
       `inputted_by:${encodeURIComponent(createdBy)}`,
       ...(isByHelper ? [`helper:${encodeURIComponent(createdBy)}`] : []),
     ];
@@ -2129,7 +2130,7 @@ export const InventoryProvider = ({ children }) => {
       inputtedBy: createdBy,
       helperName: isByHelper ? createdBy : (itemData.helperName || null),
       tags: [
-        ...(Array.isArray(itemData.tags) ? itemData.tags.filter(t => typeof t === 'string' && !t.startsWith('inputted_by:') && !t.startsWith('helper:')) : []),
+        ...(Array.isArray(itemData.tags) ? itemData.tags.filter(t => typeof t === 'string' && t !== 'kode_tertulis' && !t.startsWith('inputted_by:') && !t.startsWith('helper:')) : []),
         ...trackingTags,
       ],
     };
@@ -2217,6 +2218,7 @@ export const InventoryProvider = ({ children }) => {
     const createdBy = currentUser?.name || 'Royan';
     const isByHelper = isHelper({ name: createdBy }) || ['sheva', 'ade', 'tri'].includes(String(createdBy).toLowerCase());
     const trackingTags = [
+      'kode_tertulis',
       `inputted_by:${encodeURIComponent(createdBy)}`,
       ...(isByHelper ? [`helper:${encodeURIComponent(createdBy)}`] : []),
     ];
