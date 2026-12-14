@@ -1103,21 +1103,19 @@ function BoxDetail({ box }) {
                       {/* Action Bar Mobile */}
                       <div className="flex items-center justify-between pt-2 border-t border-black/[0.06] gap-1">
                         <div className="flex items-center gap-1 flex-wrap">
-                          {canEditItem(item) && (
-                            <button
-                              type="button"
-                              onClick={(e) => handleToggleCodeWritten(e, item)}
-                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                                isCodeWritten(item)
-                                  ? 'bg-emerald-600 text-white border-emerald-600'
-                                  : 'bg-white text-slate-600 border-slate-300 hover:border-emerald-400 hover:text-emerald-700'
-                              }`}
-                              title={isCodeWritten(item) ? 'Sudah ditulis kodenya di sample asli (klik untuk batal)' : 'Tandai sudah ditulis kodenya di sample asli'}
-                            >
-                              <CheckCircle2 className="w-3 h-3" />
-                              <span>{isCodeWritten(item) ? 'Tertulis' : 'Tulis Kode'}</span>
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => handleToggleCodeWritten(e, item)}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                              isCodeWritten(item)
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : 'bg-white text-slate-600 border-slate-300 hover:border-emerald-400 hover:text-emerald-700'
+                            }`}
+                            title={isCodeWritten(item) ? 'Sudah ditulis kodenya di sample asli (klik untuk batal)' : 'Tandai sudah ditulis kodenya di sample asli'}
+                          >
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>{isCodeWritten(item) ? 'Tertulis' : 'Tulis Kode'}</span>
+                          </button>
                           {canEditItem(item) && (
                             <button
                               type="button"

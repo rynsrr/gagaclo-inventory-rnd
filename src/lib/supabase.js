@@ -111,7 +111,11 @@ export function localItemToDb(item) {
     box_number: Number(item.boxNumber ?? item.box_number ?? 1),
     rack_id: Number(item.rackId ?? item.rack_id ?? 0),
     rack_name: item.rackName || item.rack_name || 'RACK 1',
-    pic_name: item.picName || item.pic_name || 'Royan',
+    pic_name: (() => {
+      const bNum = Number(item.boxNumber ?? item.box_number ?? 1);
+      if (bNum >= 73 && bNum <= 192) return '';
+      return item.picName !== undefined ? item.picName : (item.pic_name !== undefined ? item.pic_name : 'Royan');
+    })(),
     category: upStr(item.category, 'SAMPLE'),
     status: item.status || 'In Storage',
     track: upStr(item.track, '-'),
@@ -145,7 +149,11 @@ export function dbItemToLocal(db) {
     boxNumber: Number(db.box_number ?? db.boxNumber ?? 1),
     rackId: Number(db.rack_id ?? db.rackId ?? (db.rack_name === 'LANTAI' ? 0 : 1)),
     rackName: db.rack_name || db.rackName || 'RACK 1',
-    picName: db.pic_name || db.picName || 'Royan',
+    picName: (() => {
+      const bNum = Number(db.box_number ?? db.boxNumber ?? 1);
+      if (bNum >= 73 && bNum <= 192) return '';
+      return db.pic_name !== undefined && db.pic_name !== null ? db.pic_name : (db.picName ?? 'Royan');
+    })(),
     category: upStr(db.category, 'SAMPLE'),
     status: db.status || 'In Storage',
     track: upStr(db.track, '-'),

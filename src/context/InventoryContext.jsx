@@ -2327,15 +2327,32 @@ export const InventoryProvider = ({ children }) => {
     const oldItem = items.find((i) => String(i.id) === String(itemId));
     if (!oldItem) return null;
 
-    // ATURAN KEAMANAN: Dapat diedit oleh pemilik box, penginput item, Helper, atau Superuser
+    // ATURAN KEAMANAN: Dapat diedit oleh pemilik box, penginput item, Helper, atau Superuser.
+    // Pengecualian khusus opname:
+    // 1. Toggle ceklist "Tulis Kode" (hanya mengubah field `tags`) diperbolehkan untuk SEMUA user di box mana saja.
+    // 2. Box Lemari campur (boxNumber 73 - 192 / tanpa PIC) juga bebas diakses semua tim.
     const oldBoxObj = boxes.find(b => Number(b.boxNumber) === Number(oldItem.boxNumber));
-    const oldOwner = oldBoxObj?.picName || oldItem.picName;
+    const isLemariSharedBox =
+      (Number(oldItem.boxNumber) >= 73 && Number(oldItem.boxNumber) <= 192) ||
+      oldBoxObj?.boxType === 'CARTON' ||
+      String(oldBoxObj?.rackName || oldItem.rackName || '').toUpperCase().includes('LEMARI');
+    const updatedKeys = Object.keys(updatedData || {});
+    const isTagsOnlyChecklistUpdate = updatedKeys.length > 0 && updatedKeys.every((k) => k === 'tags');
+    const oldOwner = isLemariSharedBox ? '' : (oldBoxObj?.picName || oldItem.picName);
     const isInputter = currentUser && (
       (oldItem.inputtedBy && String(currentUser.name).trim().toLowerCase() === String(oldItem.inputtedBy).trim().toLowerCase()) ||
       (oldItem.createdBy && String(currentUser.name).trim().toLowerCase() === String(oldItem.createdBy).trim().toLowerCase())
     );
     const isBoxOwner = currentUser && oldOwner && String(currentUser.name).trim().toLowerCase() === String(oldOwner).trim().toLowerCase();
-    const canModify = !currentUser || isSuperuser(currentUser) || isHelper(currentUser) || isBoxOwner || isInputter || !oldOwner;
+    const canModify =
+      !currentUser ||
+      isTagsOnlyChecklistUpdate ||
+      isLemariSharedBox ||
+      isSuperuser(currentUser) ||
+      isHelper(currentUser) ||
+      isBoxOwner ||
+      isInputter ||
+      !oldOwner;
 
     if (!canModify) {
       const errMsg = `Akses ditolak: Data sampel ini berada di Box #${oldItem.boxNumber} milik PIC "${oldOwner}". Anda sedang login sebagai "${currentUser.name}". Satu user tidak dapat mengedit data user lain.`;
