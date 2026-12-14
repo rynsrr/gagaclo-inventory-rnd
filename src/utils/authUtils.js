@@ -52,10 +52,12 @@ export const isHelper = isSupport;
  */
 export function resolveItemInputter(item, box) {
   const tags = Array.isArray(item?.tags) ? item.tags : [];
+  const writtenByTag = tags.find((t) => typeof t === 'string' && t.startsWith('kode_written_by:'));
   const inputtedByTag = tags.find((t) => typeof t === 'string' && t.startsWith('inputted_by:'));
   const supportTag = tags.find((t) => typeof t === 'string' && (t.startsWith('support:') || t.startsWith('helper:')));
 
   const raw =
+    (writtenByTag ? decodeURIComponent(writtenByTag.slice(16)) : null) ||
     item?.inputtedBy ||
     item?.createdBy ||
     (inputtedByTag ? decodeURIComponent(inputtedByTag.slice(12)) : null) ||

@@ -3,6 +3,7 @@ import {
   useInventory 
 } from '../context/InventoryContext';
 import { getBoxDisplayNumber } from '../utils/boxDisplayUtils';
+import { getLocalTodayIso, getCodeWrittenBy } from '../utils/dateUtils';
 import { 
   X, 
   Plus, 
@@ -414,17 +415,29 @@ function BoxDetail({ box }) {
     e?.stopPropagation();
     const currentTags = Array.isArray(item?.tags) ? item.tags : [];
     const alreadyWritten = currentTags.includes('kode_tertulis');
+    const checkerName = currentUser?.name || 'Royan';
+    const todayIso = getLocalTodayIso();
+    const baseTags = currentTags.filter(
+      (t) =>
+        t !== 'kode_tertulis' &&
+        !(typeof t === 'string' && (t.startsWith('kode_written_by:') || t.startsWith('kode_written_at:')))
+    );
     const nextTags = alreadyWritten
-      ? currentTags.filter((t) => t !== 'kode_tertulis')
-      : [...currentTags, 'kode_tertulis'];
+      ? baseTags
+      : [
+          ...baseTags,
+          'kode_tertulis',
+          `kode_written_by:${encodeURIComponent(checkerName)}`,
+          `kode_written_at:${todayIso}`,
+        ];
     try {
       await updateItem(item.id, { tags: nextTags });
       showNotification?.(
         alreadyWritten
           ? `Tanda kode tertulis untuk ${item.kode || item.sku} dibatalkan.`
-          : `✓ ${item.kode || item.sku} ditandai sudah ditulis di sample asli.`,
+          : `✓ ${item.kode || item.sku} ditandai tertulis oleh ${checkerName} (credit tercatat).`,
         alreadyWritten ? 'info' : 'success',
-        2200
+        2400
       );
     } catch {
       // Error toast already handled by updateItem
@@ -1508,7 +1521,7 @@ function BoxDetail({ box }) {
                                       ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700 shadow-2xs'
                                       : 'bg-white text-slate-600 border-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300'
                                   }`}
-                                  title={written ? 'Kode sudah ditulis di sample asli (klik untuk membatalkan)' : 'Klik untuk menandai kode sudah ditulis di sample asli'}
+                                  title={written ? `Kode sudah ditulis di sample asli${getCodeWrittenBy(item) ? ` oleh ${getCodeWrittenBy(item)}` : ''} (klik untuk membatalkan)` : 'Klik untuk menandai kode sudah ditulis di sample asli & catat credit'}
                                 >
                                   <CheckCircle2 className="w-3 h-3 shrink-0" />
                                   <span>{written ? 'Tertulis' : 'Tulis Kode'}</span>

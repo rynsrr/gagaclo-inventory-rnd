@@ -158,12 +158,14 @@ export function PpicPerformanceView() {
       const pcs = Number(item.jumlah) || 0;
       const boxPic = String(item.picName || (box ? box.picName : 'Lainnya')).trim();
 
-      // Deteksi penginput riil (PPIC Utama maupun Support)
+      // Deteksi penginput riil (PPIC Utama, Support, maupun yang ceklist Tulis Kode)
       const tags = Array.isArray(item.tags) ? item.tags : [];
+      const writtenByTag = tags.find((t) => typeof t === 'string' && t.startsWith('kode_written_by:'));
       const inputtedByTag = tags.find((t) => typeof t === 'string' && t.startsWith('inputted_by:'));
       const supportTag = tags.find((t) => typeof t === 'string' && (t.startsWith('support:') || t.startsWith('helper:')));
 
       const rawInputtedBy =
+        (writtenByTag ? decodeURIComponent(writtenByTag.slice(16)) : null) ||
         item.inputtedBy ||
         item.createdBy ||
         (inputtedByTag ? decodeURIComponent(inputtedByTag.slice(12)) : null) ||

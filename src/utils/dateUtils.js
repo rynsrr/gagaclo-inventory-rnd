@@ -117,11 +117,68 @@ export function normalizeDateKey(val) {
 }
 
 /**
+ * Deteksi apakah item berasal dari impor/seed massal Lemari (Frappe).
+ */
+export function isLemariSeededItem(item) {
+  if (!item) return false;
+  const id = String(item.id || '');
+  const tags = Array.isArray(item.tags) ? item.tags : [];
+  return id.startsWith('lemari-') || tags.some((t) => typeof t === 'string' && t.startsWith('source:lemari-'));
+}
+
+/**
+ * Mengambil nama personil yang menceklis "Tulis Kode" pada item (dari tags).
+ */
+export function getCodeWrittenBy(item) {
+  const tags = Array.isArray(item?.tags) ? item.tags : [];
+  const tag = tags.find((t) => typeof t === 'string' && t.startsWith('kode_written_by:'));
+  if (!tag) return null;
+  try {
+    return decodeURIComponent(tag.slice(16)).trim() || null;
+  } catch {
+    return tag.slice(16).trim() || null;
+  }
+}
+
+/**
+ * Mengambil tanggal (YYYY-MM-DD) saat item diceklis "Tulis Kode".
+ */
+export function getCodeWrittenDate(item) {
+  const tags = Array.isArray(item?.tags) ? item.tags : [];
+  const atTag = tags.find((t) => typeof t === 'string' && t.startsWith('kode_written_at:'));
+  if (atTag) {
+    const val = atTag.slice(16).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+  }
+  if (tags.includes('kode_tertulis')) {
+    const rawUpdated = item?.updatedAt || item?.updated_at;
+    if (rawUpdated) {
+      const d = new Date(rawUpdated);
+      if (!isNaN(d.getTime())) {
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Mendapatkan tanggal pengerjaan/input (record date) oleh PPIC
  * BUKAN berdasarkan tanggal sample!
  */
 export function getItemRecordDate(item) {
   if (!item) return null;
+
+  // 0. Item hasil seed Lemari hanya dihitung credit saat sudah diceklis "Tulis Kode"
+  if (isLemariSeededItem(item)) {
+    const tags = Array.isArray(item.tags) ? item.tags : [];
+    if (!tags.includes('kode_tertulis')) return null;
+    const writtenDate = getCodeWrittenDate(item);
+    if (writtenDate) return writtenDate;
+  }
 
   // 1. created_at / createdAt dari Supabase / database (Format ISO: '2026-11-10T07:15:23.000Z')
   const rawCreated = item.createdAt || item.created_at;
