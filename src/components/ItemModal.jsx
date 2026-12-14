@@ -81,7 +81,17 @@ export function formatTodayDate() {
 }
 
 import { formatToDDMMYYYY } from '../utils/dateUtils';
+import { getBoxDisplayNumber, formatPicToPpicLabel } from '../utils/boxDisplayUtils';
 export { formatToDDMMYYYY };
+
+function formatBoxPlaceLabel(boxObj, fallbackBoxNum) {
+  const num = boxObj?.boxNumber ?? fallbackBoxNum;
+  const disp = getBoxDisplayNumber(boxObj || num);
+  if (!boxObj) return `BOX ${disp}`;
+  const rackName = boxObj.rackName || 'LANTAI';
+  const ppicLabel = formatPicToPpicLabel(boxObj);
+  return ppicLabel ? `BOX ${disp} (${rackName} - ${ppicLabel})` : `BOX ${disp} (${rackName})`;
+}
 
 export const ItemModal = () => {
   const { itemModalConfig } = useInventory();
@@ -153,9 +163,7 @@ const ItemModalContent = () => {
 
     if (itemModalConfig.item) {
       const item = itemModalConfig.item;
-      const defaultBoxPlace = bObj 
-        ? `BOX ${bObj.boxNumber} (${bObj.rackName || 'LANTAI'} - ${bObj.picName || 'Royan'})` 
-        : `BOX ${bNum}`;
+      const defaultBoxPlace = formatBoxPlaceLabel(bObj, bNum);
 
       // JIT Allocation: jika duplikasi, kosongkan kode agar di-generate baru saat tombol Simpan ditekan
       const codeVal = isDuplicate ? '' : (item.kode || item.sku || '');
@@ -178,9 +186,7 @@ const ItemModalContent = () => {
         inputtedBy: item.inputtedBy || item.createdBy || currentUser?.name || 'Royan',
       });
     } else {
-      const defaultBoxPlace = bObj 
-        ? `BOX ${bObj.boxNumber} (${bObj.rackName || 'LANTAI'} - ${bObj.picName || 'Royan'})` 
-        : `BOX ${bNum}`;
+      const defaultBoxPlace = formatBoxPlaceLabel(bObj, bNum);
 
       const defaultLockedBuyer = localStorage.getItem('gagaclo_sticky_buyer') || 'AN05';
       const defaultLockedJenis = localStorage.getItem('gagaclo_sticky_jenis') || 'PPS';
@@ -300,7 +306,7 @@ const ItemModalContent = () => {
     const boxNum = match ? Number(match[1]) : formData.boxNumber;
     const targetBox = boxes.find(b => Number(b.boxNumber) === Number(boxNum));
     const properPlace = targetBox
-      ? `BOX ${targetBox.boxNumber} (${targetBox.rackName || 'LANTAI'} - ${targetBox.picName || 'Royan'})`
+      ? formatBoxPlaceLabel(targetBox, targetBox.boxNumber)
       : selectedPlaceValue;
     
     setFormData(prev => ({
@@ -384,7 +390,7 @@ const ItemModalContent = () => {
     const rawTanggal = clean(formData.tanggal);
     const tanggalClean = formatToDDMMYYYY(rawTanggal) || rawTanggal;
     const satuanClean = 'PCE';
-    const placeClean = clean(formData.place) || (boxObj ? `BOX ${boxNum} (${boxObj.rackName} - ${boxObj.picName})` : `BOX ${boxNum}`);
+    const placeClean = clean(formData.place) || formatBoxPlaceLabel(boxObj, boxNum);
     const fullDeskripsi = sampleNoTrim
       ? `${styleTrim} - Sample: ${sampleNoTrim} - Size: ${sizeTrim}`
       : `${styleTrim} - Size: ${sizeTrim}`;
@@ -465,7 +471,8 @@ const ItemModalContent = () => {
       }
 
       const shortCode = String(finalKode || '').replace(/^(SAMPLE|MAT)-/i, '').trim();
-      const shortLocation = `BOX ${boxNum}`;
+      const displayBoxNum = getBoxDisplayNumber(boxObj || boxNum);
+      const shortLocation = `BOX ${displayBoxNum}`;
 
       setSavedReminder({
         kode: shortCode,
