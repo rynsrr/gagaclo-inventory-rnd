@@ -36,6 +36,7 @@ import {
   ArrowDown,
   ArrowUpDown,
   RotateCcw,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { BoxLabelPrintModal } from './BoxLabelPrintModal';
 import { CardPrintModal } from './CardPrintModal';
@@ -431,6 +432,87 @@ function BoxDetail({ box }) {
   };
 
   const writtenCountInBox = itemsInBox.filter(isCodeWritten).length;
+
+  const handleExportWrittenExcel = async () => {
+    const writtenItems = itemsInBox
+      .filter(isCodeWritten)
+      .sort((a, b) =>
+        String(a.kode || a.sku || '').localeCompare(String(b.kode || b.sku || ''), undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        })
+      );
+
+    if (writtenItems.length === 0) {
+      showNotification?.('Belum ada item yang ditandai Tertulis di box ini.', 'info', 2500);
+      return;
+    }
+
+    try {
+      const XLSX = await import('xlsx');
+      const displayBox = getBoxDisplayNumber(box);
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      const header = [
+        'No',
+        'Kode',
+        'Track',
+        'Jenis Sample',
+        'Style & Deskripsi',
+        'Sample No',
+        'Size',
+        'Warna',
+        'Jumlah',
+        'Satuan',
+        'Buyer No',
+        'Tanggal',
+        'Box / Lokasi',
+        'Status Kode',
+      ];
+
+      const rows = writtenItems.map((it, idx) => [
+        idx + 1,
+        it.kode || it.sku || '-',
+        it.track || 'NA',
+        it.jenisSample || 'DEVELOP',
+        it.style || it.deskripsi || it.name || '-',
+        it.sampleNo || 'NA',
+        it.size || 'NA',
+        it.color || 'NA',
+        Number(it.jumlah !== undefined && it.jumlah !== null ? it.jumlah : it.qty) || 1,
+        String(it.satuan || it.unit || 'PCE').toUpperCase() === 'PCS' ? 'PCE' : (it.satuan || it.unit || 'PCE'),
+        it.buyerNo || 'NA',
+        it.tanggal || it.dateIn || 'NA',
+        it.place || `BOX ${displayBox} (${box.rackName || ''})`,
+        'TERTULIS',
+      ]);
+
+      const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+      ws['!cols'] = [
+        { wch: 5 },
+        { wch: 15 },
+        { wch: 16 },
+        { wch: 14 },
+        { wch: 38 },
+        { wch: 14 },
+        { wch: 10 },
+        { wch: 14 },
+        { wch: 9 },
+        { wch: 9 },
+        { wch: 11 },
+        { wch: 13 },
+        { wch: 24 },
+        { wch: 12 },
+      ];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, `TERTULIS BOX-${displayBox}`.slice(0, 31));
+      XLSX.writeFile(wb, `LIST_TERTULIS_BOX-${displayBox}_${todayIso}.xlsx`);
+      showNotification?.(`✓ Berhasil unduh Excel (${writtenItems.length} item tertulis di BOX-${displayBox}).`, 'success', 3000);
+    } catch (err) {
+      showNotification?.(`Gagal membuat file Excel: ${err?.message || err}`, 'error', 4000);
+    }
+  };
 
   const filteredItems = itemsInBox.filter(item => {
     if (filterStatus !== 'ALL' && item.status !== filterStatus) return false;
@@ -858,6 +940,23 @@ function BoxDetail({ box }) {
                       ? `Print List Terpilih (${selectedItemIds.size})`
                       : `Print List Sample (${itemsInBox.length})`}
                   </span>
+                </button>
+              )}
+
+              {/* Export Excel khusus item yang kodenya sudah ditulis */}
+              {itemsInBox.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleExportWrittenExcel}
+                  className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border shadow-2xs transition cursor-pointer ${
+                    writtenCountInBox > 0
+                      ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300'
+                      : 'bg-white hover:bg-[#f5f5f7] text-slate-500 border-black/[0.08]'
+                  }`}
+                  title="Unduh file Excel (.xlsx) khusus item yang sudah ditandai Tertulis di box ini"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Excel Tertulis ({writtenCountInBox})</span>
                 </button>
               )}
 
