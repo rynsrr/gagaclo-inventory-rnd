@@ -98,6 +98,16 @@ export const Warehouse3DView = ({
     15: { x: 45.0, z: -31.8, rotationY: Math.PI },
     16: { x: 39.5, z: -31.8, rotationY: Math.PI },
     17: { x: 25.0, z: -15.8, rotationY: Math.PI },
+    18: { x: 20.0, z: -22.5, rotationY: 0 },
+    19: { x: 26.5, z: -22.5, rotationY: 0 },
+    20: { x: 38.0, z: -22.5, rotationY: 0 },
+  };
+  const getMovableUnitLabel = (id) => {
+    const n = Number(id);
+    if (n === 18) return 'RAK GANTUNG 1 (RG1)';
+    if (n === 19) return 'RAK GANTUNG 2 (RG2)';
+    if (n === 20) return 'AREA MANEKIN (M1 - M20)';
+    return `LEMARI ${n - 5}`;
   };
   const [lemariPositions, setLemariPositions] = useState(() => {
     const merged = { ...DEFAULT_LEMARI_POSITIONS };
@@ -1018,6 +1028,266 @@ export const Warehouse3DView = ({
       boxMeshes.push(boxMesh);
     });
 
+    // 6. 2 Rak Gantung (rackId 18 -> RG1/193, rackId 19 -> RG2/194)
+    const createZoneSignSprite = (titleText, subText, bgHex = '#0e7490', borderHex = '#67e8f9') => {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgHex;
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 496, 112, 22);
+      ctx.fill();
+      ctx.strokeStyle = borderHex;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 40px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(titleText, 256, 48);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(subText, 256, 92);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      spr.scale.set(4.2, 1.05, 1);
+      return spr;
+    };
+
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
+    const darkWheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, metalness: 0.2 });
+    const garmentPalette = [0x2563eb, 0x0f172a, 0x059669, 0xd97706, 0x475569, 0x0891b2, 0xe11d48];
+
+    [
+      { rackId: 18, boxNumber: 193, label: 'RAK GANTUNG 1', shortCode: 'RG1' },
+      { rackId: 19, boxNumber: 194, label: 'RAK GANTUNG 2', shortCode: 'RG2' },
+    ].forEach((rgDef) => {
+      const boxObj = boxes.find((b) => Number(b.boxNumber) === rgDef.boxNumber) || {
+        boxNumber: rgDef.boxNumber,
+        displayNumber: rgDef.shortCode,
+        code: `RG-${rgDef.rackId - 17}`,
+        rackId: rgDef.rackId,
+        rackName: rgDef.label,
+        category: 'SAMPLE',
+        picName: '',
+      };
+      const rgItems = getItemsInBox(rgDef.boxNumber);
+      const pos = lemariPositionsRef.current[rgDef.rackId] || DEFAULT_LEMARI_POSITIONS[rgDef.rackId];
+      const rgGroup = new THREE.Group();
+      rgGroup.position.set(pos.x, 0, pos.z);
+      rgGroup.rotation.y = pos.rotationY || 0;
+
+      const rackW = 4.4;
+      const rackH = 3.2;
+      const rackD = 1.1;
+
+      // Base bars & wheels
+      [-rackW / 2 + 0.15, rackW / 2 - 0.15].forEach((px) => {
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, rackD), chromeMat);
+        foot.position.set(px, 0.16, 0);
+        rgGroup.add(foot);
+
+        const upright = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, rackH, 12), chromeMat);
+        upright.position.set(px, rackH / 2 + 0.16, 0);
+        upright.castShadow = true;
+        rgGroup.add(upright);
+
+        [-rackD / 2 + 0.1, rackD / 2 - 0.1].forEach((wz) => {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 12), darkWheelMat);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(px, 0.08, wz);
+          rgGroup.add(wheel);
+        });
+      });
+
+      // Lower tie bar + Top hanging rail
+      const bottomBar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, rackW - 0.3, 12), chromeMat);
+      bottomBar.rotation.z = Math.PI / 2;
+      bottomBar.position.set(0, 0.25, 0);
+      rgGroup.add(bottomBar);
+
+      const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, rackW, 14), chromeMat);
+      topRail.rotation.z = Math.PI / 2;
+      topRail.position.set(0, rackH + 0.12, 0);
+      topRail.castShadow = true;
+      rgGroup.add(topRail);
+
+      // Decorative hanging garments (shows more garments when items exist)
+      const garmentCount = Math.max(4, Math.min(9, rgItems.length || 6));
+      for (let g = 0; g < garmentCount; g++) {
+        const gx = -rackW / 2 + 0.55 + (g * (rackW - 1.1)) / Math.max(1, garmentCount - 1);
+        const gColor = garmentPalette[(g + rgDef.rackId) % garmentPalette.length];
+        const gMat = new THREE.MeshStandardMaterial({ color: gColor, roughness: 0.75, metalness: 0.05 });
+        const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.45, 0.72), gMat);
+        cloth.position.set(gx, rackH - 0.85, 0);
+        cloth.castShadow = true;
+        rgGroup.add(cloth);
+      }
+
+      // Clickable hitbox mesh covering the hanging rack
+      const hitMat = new THREE.MeshStandardMaterial({
+        color: rgItems.length > 0 ? 0x06b6d4 : 0x38bdf8,
+        transparent: true,
+        opacity: 0.14,
+        roughness: 0.4,
+        emissive: new THREE.Color(0x000000),
+        emissiveIntensity: 0,
+      });
+      const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(rackW, rackH + 0.2, rackD + 0.1), hitMat);
+      hitMesh.position.set(0, (rackH + 0.2) / 2, 0);
+      hitMesh.userData = {
+        boxNumber: boxObj.boxNumber,
+        code: boxObj.code,
+        rackId: rgDef.rackId,
+        rackName: rgDef.label,
+        category: boxObj.category,
+        picName: '',
+        baseColor: 0x0891b2,
+        initialLocalX: 0,
+        initialLocalY: (rackH + 0.2) / 2,
+        initialLocalZ: 0,
+        initialX: pos.x,
+        initialY: (rackH + 0.2) / 2,
+        initialZ: pos.z,
+      };
+      rgGroup.add(hitMesh);
+      boxMeshes.push(hitMesh);
+
+      scene.add(rgGroup);
+      lemariGroupsRef.current.set(rgDef.rackId, rgGroup);
+
+      const sign = createZoneSignSprite(
+        `${rgDef.label} (${rgDef.shortCode})`,
+        `${rgItems.length} Item Digantung`,
+        '#0e7490',
+        '#67e8f9'
+      );
+      sign.position.set(pos.x, rackH + 1.15, pos.z);
+      scene.add(sign);
+      lemariSpritesRef.current.set(rgDef.rackId, sign);
+    });
+
+    // 7. 20 Manekin Display (rackId 20 -> M1..M20, internal boxNumber 195..214)
+    {
+      const manPos = lemariPositionsRef.current[20] || DEFAULT_LEMARI_POSITIONS[20];
+      const manGroup = new THREE.Group();
+      manGroup.position.set(manPos.x, 0, manPos.z);
+      manGroup.rotation.y = manPos.rotationY || 0;
+
+      const baseDiskMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.8 });
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.05 });
+
+      let totalManItems = 0;
+      const cols = 10;
+      const spacingX = 1.35;
+      const spacingZ = 2.0;
+
+      for (let i = 0; i < 20; i++) {
+        const bNum = 195 + i; // M1..M20
+        const disp = `M${i + 1}`;
+        const boxObj = boxes.find((b) => Number(b.boxNumber) === bNum) || {
+          boxNumber: bNum,
+          displayNumber: disp,
+          code: `M-${i + 1}`,
+          rackId: 20,
+          rackName: 'MANEKIN',
+          category: 'SAMPLE',
+          picName: '',
+        };
+        const mItems = getItemsInBox(bNum);
+        totalManItems += mItems.length;
+
+        const col = i % cols;
+        const row = Math.floor(i / cols); // 0..1
+        const mx = (col - (cols - 1) / 2) * spacingX;
+        const mz = (row - 0.5) * spacingZ;
+
+        // Stand base + pole
+        const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.08, 16), baseDiskMat);
+        disk.position.set(mx, 0.04, mz);
+        disk.receiveShadow = true;
+        manGroup.add(disk);
+
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.45, 10), poleMat);
+        pole.position.set(mx, 0.78, mz);
+        manGroup.add(pole);
+
+        // Clickable Mannequin Torso (tinted fuchsia when occupied, warm linen when empty)
+        const torsoMat = new THREE.MeshStandardMaterial({
+          color: mItems.length > 0 ? 0xc026d3 : 0xf1e8dc,
+          roughness: 0.55,
+          metalness: 0.08,
+          emissive: new THREE.Color(0x000000),
+          emissiveIntensity: 0,
+        });
+        const torsoMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.19, 1.05, 14), torsoMat);
+        torsoMesh.scale.set(1.15, 1, 0.72);
+        torsoMesh.position.set(mx, 1.85, mz);
+        torsoMesh.castShadow = true;
+        torsoMesh.receiveShadow = true;
+        torsoMesh.userData = {
+          boxNumber: bNum,
+          code: boxObj.code,
+          rackId: 20,
+          rackName: 'MANEKIN',
+          category: 'SAMPLE',
+          picName: '',
+          baseColor: 0xc026d3,
+          initialLocalX: mx,
+          initialLocalY: 1.85,
+          initialLocalZ: mz,
+          initialX: manPos.x + mx,
+          initialY: 1.85,
+          initialZ: manPos.z + mz,
+        };
+        manGroup.add(torsoMesh);
+        boxMeshes.push(torsoMesh);
+
+        // Head knob
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), headMat);
+        head.position.set(mx, 2.55, mz);
+        head.castShadow = true;
+        manGroup.add(head);
+
+        // Mini label badge above each mannequin (M1..M20)
+        const mc = document.createElement('canvas');
+        mc.width = 128;
+        mc.height = 64;
+        const mctx = mc.getContext('2d');
+        mctx.fillStyle = mItems.length > 0 ? '#a21caf' : '#334155';
+        mctx.beginPath();
+        mctx.roundRect(6, 6, 116, 52, 14);
+        mctx.fill();
+        mctx.fillStyle = '#ffffff';
+        mctx.font = 'bold 30px monospace';
+        mctx.textAlign = 'center';
+        mctx.textBaseline = 'middle';
+        mctx.fillText(disp, 64, 33);
+        const mtex = new THREE.CanvasTexture(mc);
+        mtex.colorSpace = THREE.SRGBColorSpace;
+        const mspr = new THREE.Sprite(new THREE.SpriteMaterial({ map: mtex, transparent: true }));
+        mspr.scale.set(0.75, 0.38, 1);
+        mspr.position.set(mx, 2.95, mz);
+        manGroup.add(mspr);
+      }
+
+      scene.add(manGroup);
+      lemariGroupsRef.current.set(20, manGroup);
+
+      const manSign = createZoneSignSprite(
+        'AREA MANEKIN (M1 - M20)',
+        `20 Manekin • ${totalManItems} Item Terpasang`,
+        '#86198f',
+        '#f0abfc'
+      );
+      manSign.position.set(manPos.x, 4.15, manPos.z);
+      scene.add(manSign);
+      lemariSpritesRef.current.set(20, manSign);
+    }
+
     boxMeshesRef.current = boxMeshes;
     interactiveRackMeshesRef.current = interactiveRackMeshes;
 
@@ -1801,13 +2071,16 @@ export const Warehouse3DView = ({
                 value={movingLemariId}
                 onChange={(e) => setMovingLemariId(Number(e.target.value))}
                 className="px-3 py-1.5 rounded-full text-xs font-bold bg-white/95 text-[#1d1d1f] border border-[#0071e3]/40 shadow-md focus:outline-hidden cursor-pointer"
-                title="Pilih Lemari (1 - 12) yang ingin dipindahkan"
+                title="Pilih Lemari, Rak Gantung, atau Area Manekin yang ingin dipindahkan"
               >
                 {Array.from({ length: 12 }, (_, idx) => (
                   <option key={6 + idx} value={6 + idx}>
                     LEMARI {idx + 1} ({idx + 1}A - {idx + 1}J)
                   </option>
                 ))}
+                <option value={18}>RAK GANTUNG 1 (RG1)</option>
+                <option value={19}>RAK GANTUNG 2 (RG2)</option>
+                <option value={20}>AREA MANEKIN (M1 - M20)</option>
               </select>
               <button
                 type="button"
@@ -1857,7 +2130,7 @@ export const Warehouse3DView = ({
             {isMovingLemari && (
               <div className="text-[11px] font-bold text-[#0071e3] flex items-center gap-1.5 pb-1 border-b border-black/[0.06]">
                 <Move className="w-3.5 h-3.5 animate-pulse" />
-                <span>Klik titik lantai untuk memindahkan LEMARI {movingLemariId - 5} ke kursor</span>
+                <span>Klik titik lantai untuk memindahkan {getMovableUnitLabel(movingLemariId)} ke kursor</span>
               </div>
             )}
             <div className="flex items-center gap-2 flex-wrap">
@@ -1867,7 +2140,7 @@ export const Warehouse3DView = ({
               </span>
               <span className="text-black/20">•</span>
               <span className="font-mono font-semibold text-[#92400e] bg-amber-100/90 px-2 py-0.5 rounded-md border border-amber-300/70">
-                Lemari {movingLemariId - 5}: X {(lemariPositions[movingLemariId] || DEFAULT_LEMARI_POSITIONS[6]).x}, Z {(lemariPositions[movingLemariId] || DEFAULT_LEMARI_POSITIONS[6]).z}
+                {getMovableUnitLabel(movingLemariId)}: X {(lemariPositions[movingLemariId] || DEFAULT_LEMARI_POSITIONS[6]).x}, Z {(lemariPositions[movingLemariId] || DEFAULT_LEMARI_POSITIONS[6]).z}
               </span>
             </div>
             <div className="flex items-center gap-2 flex-wrap text-[#1d1d1f]">
@@ -1891,7 +2164,7 @@ export const Warehouse3DView = ({
                       }}
                       className="px-2 py-0.5 rounded-md bg-[#0071e3] hover:bg-[#0077ed] text-white font-semibold text-[10px] transition cursor-pointer active:scale-95"
                     >
-                      Pindah Lemari {movingLemariId - 5} ke Sini
+                      Pindah {getMovableUnitLabel(movingLemariId)} ke Sini
                     </button>
                   )}
                 </>

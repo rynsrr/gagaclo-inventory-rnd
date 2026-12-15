@@ -20,7 +20,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { getItemRecordDate, getLocalTodayIso, formatToDDMMYYYY } from '../utils/dateUtils';
-import { getBoxDisplayNumber, isLemariBoxNumber } from '../utils/boxDisplayUtils';
+import { getBoxDisplayNumber, isLemariBoxNumber, isSharedStorageBoxNumber } from '../utils/boxDisplayUtils';
 import { CardPrintModal } from './CardPrintModal';
 import { TEAM_MEMBERS } from './TargetTeamBanner';
 
@@ -551,7 +551,7 @@ export const MobileQuickEntryView = ({
             <div className="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl p-2.5">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 font-bold text-sm shrink-0 border border-blue-100 font-mono">
-                  {isLemariBoxNumber(activeBoxNumber) ? getBoxDisplayNumber(activeBoxNumber) : `#${activeBoxNumber}`}
+                  {isSharedStorageBoxNumber(activeBoxNumber) ? getBoxDisplayNumber(activeBoxNumber) : `#${activeBoxNumber}`}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -563,8 +563,8 @@ export const MobileQuickEntryView = ({
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    {isLemariBoxNumber(activeBoxNumber) || !currentBox.picName
-                      ? <><strong>Campur (Lemari)</strong> &bull; {currentBoxItems.length} item ({currentBoxPcs} PCE)</>
+                    {isSharedStorageBoxNumber(activeBoxNumber) || !currentBox.picName
+                      ? <><strong>Campur ({currentBox.rackName || 'Area Khusus'})</strong> &bull; {currentBoxItems.length} item ({currentBoxPcs} PCE)</>
                       : <>PIC: <strong>@{currentBox.picName}</strong> &bull; {currentBoxItems.length} item ({currentBoxPcs} PCE)</>}
                   </p>
                 </div>
@@ -612,7 +612,7 @@ export const MobileQuickEntryView = ({
                   {filteredBoxes.map((b) => {
                     const bNum = Number(b.boxNumber);
                     const disp = getBoxDisplayNumber(b);
-                    const isLemari = isLemariBoxNumber(bNum);
+                    const isShared = isSharedStorageBoxNumber(bNum);
                     const isSelected = bNum === activeBoxNumber;
                     return (
                       <button
@@ -622,16 +622,16 @@ export const MobileQuickEntryView = ({
                         className={`p-1.5 rounded-lg text-center transition cursor-pointer border ${
                           isSelected
                             ? 'bg-blue-600 text-white border-blue-600 shadow-xs font-bold'
-                            : isLemari
+                            : isShared
                               ? 'bg-amber-50/70 hover:bg-amber-100/80 text-amber-950 border-amber-200/80'
                               : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200/80'
                         }`}
                       >
                         <div className="text-[11px] font-mono font-bold leading-tight">
-                          {isLemari ? disp : `#${disp}`}
+                          {isShared ? disp : `#${disp}`}
                         </div>
-                        <div className={`text-[8px] truncate ${isSelected ? 'text-white/80' : isLemari ? 'text-amber-700' : 'text-slate-400'}`}>
-                          {isLemari ? (b.rackName || 'LEMARI') : (b.picName || 'PIC')}
+                        <div className={`text-[8px] truncate ${isSelected ? 'text-white/80' : isShared ? 'text-amber-700' : 'text-slate-400'}`}>
+                          {isShared ? (b.rackName || 'AREA') : (b.picName || 'PIC')}
                         </div>
                       </button>
                     );

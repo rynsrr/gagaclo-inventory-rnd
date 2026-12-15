@@ -569,12 +569,12 @@ export const InventoryProvider = ({ children }) => {
             }
             return b;
           });
-          // Auto-migration: pastikan 120 box carton coklat di LEMARI 1 - 12 (Box 73 - 192 / 1A - 12J) otomatis ditambahkan jika belum ada
-          const defaultLemariBoxes = generateInitialBoxes().filter(b => Number(b.rackId) >= 6 && Number(b.rackId) <= 17);
+          // Auto-migration: pastikan LEMARI 1 - 12 (73-192), 2 RAK GANTUNG (193-194), & 20 MANEKIN (195-214) otomatis ditambahkan jika belum ada
+          const defaultExtraBoxes = generateInitialBoxes().filter(b => Number(b.rackId) >= 6 && Number(b.rackId) <= 20);
           const existingNums = new Set(cleaned.map(b => Number(b.boxNumber)));
-          const missingLemari = defaultLemariBoxes.filter(b => !existingNums.has(Number(b.boxNumber)));
-          if (missingLemari.length > 0) {
-            return [...cleaned, ...missingLemari].sort((a, b) => Number(a.boxNumber) - Number(b.boxNumber));
+          const missingExtra = defaultExtraBoxes.filter(b => !existingNums.has(Number(b.boxNumber)));
+          if (missingExtra.length > 0) {
+            return [...cleaned, ...missingExtra].sort((a, b) => Number(a.boxNumber) - Number(b.boxNumber));
           }
           return cleaned;
         }
@@ -1573,7 +1573,7 @@ export const InventoryProvider = ({ children }) => {
           String(b.pic_name || '').trim().toLowerCase() !== 'anzo'
         ));
 
-        const defaultLemariBoxes = generateInitialBoxes().filter(b => Number(b.rackId) >= 6 && Number(b.rackId) <= 17);
+        const defaultLemariBoxes = generateInitialBoxes().filter(b => Number(b.rackId) >= 6 && Number(b.rackId) <= 20);
         const lemariBoxNums = new Set(defaultLemariBoxes.map(b => Number(b.boxNumber)));
         const validRemoteBoxNums = new Set(userDbBoxes.map(b => Number(b.box_number)));
         const missingRemoteLemari = defaultLemariBoxes.filter(b => !validRemoteBoxNums.has(Number(b.boxNumber)));
@@ -1586,9 +1586,9 @@ export const InventoryProvider = ({ children }) => {
             .catch(() => {});
         }
 
-        // Auto-clear PIC pada box Lemari 1 - 12 (73-192) di Supabase jika sebelumnya terisi PIC default
+        // Auto-clear PIC pada box Lemari 1-12, Rak Gantung 1-2, & 20 Manekin (73-214) di Supabase jika sebelumnya terisi PIC default
         if (supabase) {
-          const lemariWithPic = userDbBoxes.filter(b => Number(b.box_number) >= 73 && Number(b.box_number) <= 192 && b.pic_name);
+          const lemariWithPic = userDbBoxes.filter(b => Number(b.box_number) >= 73 && Number(b.box_number) <= 214 && b.pic_name);
           if (lemariWithPic.length > 0) {
             supabase
               .from('boxes')
@@ -2334,9 +2334,13 @@ export const InventoryProvider = ({ children }) => {
     // 2. Box Lemari campur (boxNumber 73 - 192 / tanpa PIC) juga bebas diakses semua tim.
     const oldBoxObj = boxes.find(b => Number(b.boxNumber) === Number(oldItem.boxNumber));
     const isLemariSharedBox =
-      (Number(oldItem.boxNumber) >= 73 && Number(oldItem.boxNumber) <= 192) ||
+      (Number(oldItem.boxNumber) >= 73 && Number(oldItem.boxNumber) <= 214) ||
       oldBoxObj?.boxType === 'CARTON' ||
-      String(oldBoxObj?.rackName || oldItem.rackName || '').toUpperCase().includes('LEMARI');
+      oldBoxObj?.boxType === 'HANGER' ||
+      oldBoxObj?.boxType === 'MANNEQUIN' ||
+      String(oldBoxObj?.rackName || oldItem.rackName || '').toUpperCase().includes('LEMARI') ||
+      String(oldBoxObj?.rackName || oldItem.rackName || '').toUpperCase().includes('GANTUNG') ||
+      String(oldBoxObj?.rackName || oldItem.rackName || '').toUpperCase().includes('MANEKIN');
     const updatedKeys = Object.keys(updatedData || {});
     const isTagsOnlyChecklistUpdate = updatedKeys.length > 0 && updatedKeys.every((k) => k === 'tags');
     const oldOwner = isLemariSharedBox ? '' : (oldBoxObj?.picName || oldItem.picName);

@@ -15,6 +15,14 @@ export const BOXES_PER_LEMARI = 10;
 export const LEMARI_BOX_START = 73;
 export const LEMARI_BOX_END = LEMARI_BOX_START + LEMARI_COUNT * BOXES_PER_LEMARI - 1; // 192
 
+export const RAK_GANTUNG_COUNT = 2;
+export const RAK_GANTUNG_BOX_START = 193;
+export const RAK_GANTUNG_BOX_END = RAK_GANTUNG_BOX_START + RAK_GANTUNG_COUNT - 1; // 194 (RG1, RG2)
+
+export const MANEKIN_COUNT = 20;
+export const MANEKIN_BOX_START = 195;
+export const MANEKIN_BOX_END = MANEKIN_BOX_START + MANEKIN_COUNT - 1; // 214 (M1..M20)
+
 const PPIC_NAME_TO_LABEL = {
   royan: 'PPIC 1',
   cynara: 'PPIC 2',
@@ -50,10 +58,24 @@ export function isLemariBoxNumber(num) {
   return Number.isFinite(n) && n >= LEMARI_BOX_START && n <= LEMARI_BOX_END;
 }
 
+export function isRakGantungBoxNumber(num) {
+  const n = Number(num);
+  return Number.isFinite(n) && n >= RAK_GANTUNG_BOX_START && n <= RAK_GANTUNG_BOX_END;
+}
+
+export function isManekinBoxNumber(num) {
+  const n = Number(num);
+  return Number.isFinite(n) && n >= MANEKIN_BOX_START && n <= MANEKIN_BOX_END;
+}
+
+export function isSharedStorageBoxNumber(num) {
+  return isLemariBoxNumber(num) || isRakGantungBoxNumber(num) || isManekinBoxNumber(num);
+}
+
 export function getBoxDisplayNumber(boxOrNumber) {
   if (boxOrNumber && typeof boxOrNumber === 'object') {
     const num = Number(boxOrNumber.boxNumber ?? boxOrNumber.box_number);
-    if (isLemariBoxNumber(num)) {
+    if (isSharedStorageBoxNumber(num)) {
       return formatNumericBoxNumber(num);
     }
     if (boxOrNumber.displayNumber) {
@@ -72,6 +94,14 @@ function formatNumericBoxNumber(num) {
     const lemariIndex = Math.floor(offset / BOXES_PER_LEMARI) + 1; // 1..12
     const boxInLemari = offset % BOXES_PER_LEMARI; // 0..9 -> A..J
     return `${lemariIndex}${String.fromCharCode(65 + boxInLemari)}`;
+  }
+  // 2 Rak Gantung (internal 193..194 -> RG1..RG2)
+  if (num >= RAK_GANTUNG_BOX_START && num <= RAK_GANTUNG_BOX_END) {
+    return `RG${num - RAK_GANTUNG_BOX_START + 1}`;
+  }
+  // 20 Manekin (internal 195..214 -> M1..M20)
+  if (num >= MANEKIN_BOX_START && num <= MANEKIN_BOX_END) {
+    return `M${num - MANEKIN_BOX_START + 1}`;
   }
   return String(num);
 }
@@ -101,6 +131,24 @@ export function parseBoxInputToNumber(rawInput, boxes = []) {
     const letterIdx = lemariMatch[2].toUpperCase().charCodeAt(0) - 65; // A=0..J=9
     if (lemariIdx >= 1 && lemariIdx <= LEMARI_COUNT && letterIdx >= 0 && letterIdx < BOXES_PER_LEMARI) {
       return LEMARI_BOX_START + (lemariIdx - 1) * BOXES_PER_LEMARI + letterIdx;
+    }
+  }
+
+  // 2b. Pola Rak Gantung (RG1, RG-1, RAK GANTUNG 1..2)
+  const rgMatch = clean.match(/^(?:RG|RAK\s*GANTUNG)[\s#-]*(\d+)$/i);
+  if (rgMatch) {
+    const idx = parseInt(rgMatch[1], 10);
+    if (idx >= 1 && idx <= RAK_GANTUNG_COUNT) {
+      return RAK_GANTUNG_BOX_START + idx - 1;
+    }
+  }
+
+  // 2c. Pola Manekin (M1..M20, M-1..M-20, MANEKIN 1..20)
+  const manMatch = clean.match(/^(?:M|MANEKIN)[\s#-]*(\d+)$/i);
+  if (manMatch) {
+    const idx = parseInt(manMatch[1], 10);
+    if (idx >= 1 && idx <= MANEKIN_COUNT) {
+      return MANEKIN_BOX_START + idx - 1;
     }
   }
 

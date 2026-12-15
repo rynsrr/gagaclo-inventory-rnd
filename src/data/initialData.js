@@ -91,6 +91,48 @@ export const RACKS_DATA = [
       accentColor: 'amber',
     };
   }),
+  {
+    id: 18,
+    name: 'RAK GANTUNG 1',
+    category: 'SAMPLE',
+    rackType: 'Rak Gantung',
+    location: 'Sample warehouse (Area Gantung)',
+    fullDescription: 'Rak Gantung 1, tempat simpan sample yang digantung',
+    boxRange: 'RG1',
+    boxStart: 193,
+    boxEnd: 193,
+    totalBoxes: 1,
+    badgeColor: 'bg-cyan-100 text-cyan-800 border-cyan-300',
+    accentColor: 'cyan',
+  },
+  {
+    id: 19,
+    name: 'RAK GANTUNG 2',
+    category: 'SAMPLE',
+    rackType: 'Rak Gantung',
+    location: 'Sample warehouse (Area Gantung)',
+    fullDescription: 'Rak Gantung 2, tempat simpan sample yang digantung',
+    boxRange: 'RG2',
+    boxStart: 194,
+    boxEnd: 194,
+    totalBoxes: 1,
+    badgeColor: 'bg-cyan-100 text-cyan-800 border-cyan-300',
+    accentColor: 'cyan',
+  },
+  {
+    id: 20,
+    name: 'MANEKIN',
+    category: 'SAMPLE',
+    rackType: 'Manekin',
+    location: 'Sample warehouse (Area Display Manekin)',
+    fullDescription: '20 Manekin display (M1 - M20) untuk simpan & pajang sample',
+    boxRange: 'M1 - M20',
+    boxStart: 195,
+    boxEnd: 214,
+    totalBoxes: 20,
+    badgeColor: 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-300',
+    accentColor: 'fuchsia',
+  },
 ];
 
 export const PPIC_MEMBERS = [
@@ -278,9 +320,12 @@ export const generateInitialBoxes = () => {
   [67, 68].forEach(b => { ppicByBoxNumber[b] = 'Ryan'; });
   [69, 70, 71].forEach(b => { ppicByBoxNumber[b] = 'Hanami'; });
 
-  // Lemari 1 - 12 (120 Box Carton Coklat: Box 1A - 12J, internal 73 - 192): PIC dikosongkan karena campur
+  // Lemari 1 - 12 (120 Box Carton Coklat: Box 1A - 12J, internal 73 - 192)
+  // Rak Gantung 1 - 2 (internal 193 - 194: RG1, RG2)
+  // 20 Manekin (internal 195 - 214: M1 - M20)
+  // Semua area tambahan di atas PIC dikosongkan karena campur
   const boxes = [];
-  for (let boxNum = 1; boxNum <= 192; boxNum++) {
+  for (let boxNum = 1; boxNum <= 214; boxNum++) {
     let rackId = 1;
     if (boxNum >= 1 && boxNum <= 16) rackId = 1;
     else if (boxNum >= 17 && boxNum <= 36) rackId = 2;
@@ -289,31 +334,65 @@ export const generateInitialBoxes = () => {
     else if (boxNum >= 61 && boxNum <= 72) rackId = 5;
     else if (boxNum >= 73 && boxNum <= 192) {
       rackId = 6 + Math.floor((boxNum - 73) / 10); // 6..17 (Lemari 1..12)
+    } else if (boxNum === 193) {
+      rackId = 18; // RAK GANTUNG 1
+    } else if (boxNum === 194) {
+      rackId = 19; // RAK GANTUNG 2
+    } else if (boxNum >= 195 && boxNum <= 214) {
+      rackId = 20; // MANEKIN (M1..M20)
     }
 
     const rack = RACKS_DATA.find(r => r.id === rackId);
-    const isCartonBox = rackId >= 6;
+    const isCartonBox = rackId >= 6 && rackId <= 17;
+    const isRakGantung = rackId === 18 || rackId === 19;
+    const isManekin = rackId === 20;
+    const isSharedArea = isCartonBox || isRakGantung || isManekin;
+
     const lemariNum = isCartonBox ? rackId - 5 : 0;
     const letterIdx = isCartonBox ? (boxNum - 73) % 10 : 0;
-    const picName = isCartonBox ? '' : (ppicByBoxNumber[boxNum] || 'Royan');
-    const ppicObj = isCartonBox ? null : PPIC_MEMBERS.find(p => p.name === picName);
-    const displayNumber = isCartonBox ? `${lemariNum}${String.fromCharCode(65 + letterIdx)}` : String(boxNum);
+    const rgIdx = isRakGantung ? boxNum - 192 : 0; // 1..2
+    const manIdx = isManekin ? boxNum - 194 : 0; // 1..20
+
+    const picName = isSharedArea ? '' : (ppicByBoxNumber[boxNum] || 'Royan');
+    const ppicObj = isSharedArea ? null : PPIC_MEMBERS.find(p => p.name === picName);
+
+    let displayNumber = String(boxNum);
+    let code = `BOX-${String(boxNum).padStart(2, '0')}`;
+    let boxType = 'CONTAINER';
+    let notes = '';
+
+    if (isCartonBox) {
+      displayNumber = `${lemariNum}${String.fromCharCode(65 + letterIdx)}`;
+      code = `BOX-${displayNumber}`;
+      boxType = 'CARTON';
+      notes = `Box Carton Coklat - Campur (Lemari ${lemariNum})`;
+    } else if (isRakGantung) {
+      displayNumber = `RG${rgIdx}`;
+      code = `RG-${rgIdx}`;
+      boxType = 'HANGER';
+      notes = `Rak Gantung ${rgIdx} - Tempat barang digantung (Campur)`;
+    } else if (isManekin) {
+      displayNumber = `M${manIdx}`;
+      code = `M-${manIdx}`;
+      boxType = 'MANNEQUIN';
+      notes = `Manekin #${manIdx} - Display sample (Campur)`;
+    }
 
     boxes.push({
       boxNumber: boxNum,
       displayNumber,
-      code: isCartonBox ? `BOX-${displayNumber}` : `BOX-${String(boxNum).padStart(2, '0')}`,
+      code,
       rackId: rack.id,
       rackName: rack.name,
       category: rack.category,
-      boxType: isCartonBox ? 'CARTON' : 'CONTAINER',
+      boxType,
       location: rack.location,
       rackDescription: rack.fullDescription,
       picName: picName,
-      ppicId: isCartonBox ? '' : (ppicObj ? ppicObj.id : 'royan'),
-      ppicNumber: isCartonBox ? 0 : (ppicObj ? ppicObj.ppicNumber : 1),
-      capacityLimit: 20, // default nominal max items
-      notes: isCartonBox ? `Box Carton Coklat - Campur (Lemari ${lemariNum})` : '',
+      ppicId: isSharedArea ? '' : (ppicObj ? ppicObj.id : 'royan'),
+      ppicNumber: isSharedArea ? 0 : (ppicObj ? ppicObj.ppicNumber : 1),
+      capacityLimit: isRakGantung ? 50 : (isManekin ? 5 : 20),
+      notes,
     });
   }
   return boxes;
