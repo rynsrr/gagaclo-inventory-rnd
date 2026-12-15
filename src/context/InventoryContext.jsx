@@ -358,7 +358,7 @@ export const InventoryProvider = ({ children }) => {
           });
           // Auto-migration: pastikan LEMARI 1 - 12 (id: 6 - 17) selalu tersedia di daftar penyimpanan
           const existingRackIds = new Set(migrated.map(r => Number(r.id)));
-          const missingLemaris = RACKS_DATA.filter(r => Number(r.id) >= 6 && Number(r.id) <= 17 && !existingRackIds.has(Number(r.id)));
+          const missingLemaris = RACKS_DATA.filter(r => Number(r.id) >= 6 && Number(r.id) <= 20 && !existingRackIds.has(Number(r.id)));
           if (missingLemaris.length > 0) {
             migrated.push(...missingLemaris);
           }

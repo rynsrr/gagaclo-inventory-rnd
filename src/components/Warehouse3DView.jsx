@@ -1145,6 +1145,8 @@ export const Warehouse3DView = ({
         category: boxObj.category,
         picName: '',
         baseColor: 0x0891b2,
+        keepTransparent: true,
+        defaultOpacity: 0.14,
         initialLocalX: 0,
         initialLocalY: (rackH + 0.2) / 2,
         initialLocalZ: 0,
@@ -1955,11 +1957,18 @@ export const Warehouse3DView = ({
 
       mesh.castShadow = true;
 
-      for (const material of new Set(mesh.material)) {
-        // SELURUH BOX TETAP SOLID & KEEPS (tidak ada ghosting / transparan)
-        material.transparent = false;
-        material.depthWrite = true;
-        material.opacity = 1;
+      const matList = Array.isArray(mesh.material) ? mesh.material : (mesh.material ? [mesh.material] : []);
+      for (const material of new Set(matList)) {
+        // SELURUH BOX TETAP SOLID & KEEPS (kecuali hitbox transparan Rak Gantung)
+        if (mesh.userData?.keepTransparent) {
+          material.transparent = true;
+          material.depthWrite = false;
+          material.opacity = isTargetHover ? 0.32 : (mesh.userData.defaultOpacity ?? 0.14);
+        } else {
+          material.transparent = false;
+          material.depthWrite = true;
+          material.opacity = 1;
+        }
 
         if (isTargetHover) {
           // Box yang di-hover: ditandai dengan warna berbeda yang mencolok (emas / amber glowing)
