@@ -101,12 +101,14 @@ export const Warehouse3DView = ({
     18: { x: 20.0, z: -22.5, rotationY: 0 },
     19: { x: 26.5, z: -22.5, rotationY: 0 },
     20: { x: 38.0, z: -22.5, rotationY: 0 },
+    21: { x: 49.5, z: -22.5, rotationY: 0 },
   };
   const getMovableUnitLabel = (id) => {
     const n = Number(id);
     if (n === 18) return 'RAK GANTUNG 1 (RG1)';
     if (n === 19) return 'RAK GANTUNG 2 (RG2)';
     if (n === 20) return 'AREA MANEKIN (M1 - M20)';
+    if (n === 21) return 'LEMARI PUTIH BESAR (LP1)';
     return `LEMARI ${n - 5}`;
   };
   const [lemariPositions, setLemariPositions] = useState(() => {
@@ -1290,6 +1292,106 @@ export const Warehouse3DView = ({
       lemariSpritesRef.current.set(20, manSign);
     }
 
+    // 8. Lemari Putih Besar (rackId 21 -> LP1, internal boxNumber 215)
+    {
+      const lpPos = lemariPositionsRef.current[21] || DEFAULT_LEMARI_POSITIONS[21];
+      const lpGroup = new THREE.Group();
+      lpGroup.position.set(lpPos.x, 0, lpPos.z);
+      lpGroup.rotation.y = lpPos.rotationY || 0;
+
+      const boxObj = boxes.find((b) => Number(b.boxNumber) === 215) || {
+        boxNumber: 215,
+        displayNumber: 'LP1',
+        code: 'LP-1',
+        rackId: 21,
+        rackName: 'LEMARI PUTIH BESAR',
+        category: 'SAMPLE',
+        picName: '',
+      };
+      const lpItems = getItemsInBox(215);
+
+      const cabW = 5.0;
+      const cabH = 3.8;
+      const cabD = 1.5;
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.08 });
+      const innerWhiteMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, metalness: 0.05 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.55 });
+
+      // Back panel
+      const back = new THREE.Mesh(new THREE.BoxGeometry(cabW, cabH, 0.1), innerWhiteMat);
+      back.position.set(0, cabH / 2, -cabD / 2 + 0.05);
+      back.castShadow = true;
+      back.receiveShadow = true;
+      lpGroup.add(back);
+
+      // Left, right & center divider walls
+      [-cabW / 2 + 0.06, 0, cabW / 2 - 0.06].forEach((wx) => {
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(0.12, cabH, cabD), whiteMat);
+        wall.position.set(wx, cabH / 2, 0);
+        wall.castShadow = true;
+        wall.receiveShadow = true;
+        lpGroup.add(wall);
+      });
+
+      // Base, 4 shelves & top roof
+      [0.08, 0.95, 1.85, 2.75, cabH - 0.06].forEach((sy) => {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(cabW, 0.12, cabD), whiteMat);
+        shelf.position.set(0, sy, 0);
+        shelf.castShadow = true;
+        shelf.receiveShadow = true;
+        lpGroup.add(shelf);
+      });
+
+      // Subtle silver top cornice trim
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(cabW + 0.08, 0.1, cabD + 0.08), trimMat);
+      trim.position.set(0, cabH + 0.03, 0);
+      lpGroup.add(trim);
+
+      // Clickable overlay hitbox (transparent so white cabinet & shelves stay crisp)
+      const hitMat = new THREE.MeshStandardMaterial({
+        color: lpItems.length > 0 ? 0x3b82f6 : 0x94a3b8,
+        transparent: true,
+        opacity: 0.1,
+        roughness: 0.4,
+        emissive: new THREE.Color(0x000000),
+        emissiveIntensity: 0,
+      });
+      const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(cabW + 0.06, cabH + 0.06, cabD + 0.08), hitMat);
+      hitMesh.position.set(0, cabH / 2, 0);
+      hitMesh.userData = {
+        boxNumber: 215,
+        code: boxObj.code,
+        rackId: 21,
+        rackName: 'LEMARI PUTIH BESAR',
+        category: boxObj.category,
+        picName: '',
+        baseColor: 0x3b82f6,
+        keepTransparent: true,
+        defaultOpacity: 0.1,
+        initialLocalX: 0,
+        initialLocalY: cabH / 2,
+        initialLocalZ: 0,
+        initialX: lpPos.x,
+        initialY: cabH / 2,
+        initialZ: lpPos.z,
+      };
+      lpGroup.add(hitMesh);
+      boxMeshes.push(hitMesh);
+
+      scene.add(lpGroup);
+      lemariGroupsRef.current.set(21, lpGroup);
+
+      const lpSign = createZoneSignSprite(
+        'LEMARI PUTIH BESAR (LP1)',
+        `${lpItems.length} Item Tersimpan`,
+        '#1e293b',
+        '#e2e8f0'
+      );
+      lpSign.position.set(lpPos.x, cabH + 1.05, lpPos.z);
+      scene.add(lpSign);
+      lemariSpritesRef.current.set(21, lpSign);
+    }
+
     boxMeshesRef.current = boxMeshes;
     interactiveRackMeshesRef.current = interactiveRackMeshes;
 
@@ -2090,6 +2192,7 @@ export const Warehouse3DView = ({
                 <option value={18}>RAK GANTUNG 1 (RG1)</option>
                 <option value={19}>RAK GANTUNG 2 (RG2)</option>
                 <option value={20}>AREA MANEKIN (M1 - M20)</option>
+                <option value={21}>LEMARI PUTIH BESAR (LP1)</option>
               </select>
               <button
                 type="button"

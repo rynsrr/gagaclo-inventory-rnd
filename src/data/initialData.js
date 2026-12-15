@@ -133,6 +133,20 @@ export const RACKS_DATA = [
     badgeColor: 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-300',
     accentColor: 'fuchsia',
   },
+  {
+    id: 21,
+    name: 'LEMARI PUTIH BESAR',
+    category: 'SAMPLE',
+    rackType: 'Lemari Putih',
+    location: 'Sample warehouse (Lemari Putih Besar)',
+    fullDescription: 'Lemari Putih Besar untuk penyimpanan sample (Campur)',
+    boxRange: 'LP1',
+    boxStart: 215,
+    boxEnd: 215,
+    totalBoxes: 1,
+    badgeColor: 'bg-slate-100 text-slate-800 border-slate-300',
+    accentColor: 'slate',
+  },
 ];
 
 export const PPIC_MEMBERS = [
@@ -323,9 +337,10 @@ export const generateInitialBoxes = () => {
   // Lemari 1 - 12 (120 Box Carton Coklat: Box 1A - 12J, internal 73 - 192)
   // Rak Gantung 1 - 2 (internal 193 - 194: RG1, RG2)
   // 20 Manekin (internal 195 - 214: M1 - M20)
+  // Lemari Putih Besar (internal 215: LP1)
   // Semua area tambahan di atas PIC dikosongkan karena campur
   const boxes = [];
-  for (let boxNum = 1; boxNum <= 214; boxNum++) {
+  for (let boxNum = 1; boxNum <= 215; boxNum++) {
     let rackId = 1;
     if (boxNum >= 1 && boxNum <= 16) rackId = 1;
     else if (boxNum >= 17 && boxNum <= 36) rackId = 2;
@@ -340,13 +355,16 @@ export const generateInitialBoxes = () => {
       rackId = 19; // RAK GANTUNG 2
     } else if (boxNum >= 195 && boxNum <= 214) {
       rackId = 20; // MANEKIN (M1..M20)
+    } else if (boxNum === 215) {
+      rackId = 21; // LEMARI PUTIH BESAR (LP1)
     }
 
     const rack = RACKS_DATA.find(r => r.id === rackId);
     const isCartonBox = rackId >= 6 && rackId <= 17;
     const isRakGantung = rackId === 18 || rackId === 19;
     const isManekin = rackId === 20;
-    const isSharedArea = isCartonBox || isRakGantung || isManekin;
+    const isLemariPutih = rackId === 21;
+    const isSharedArea = isCartonBox || isRakGantung || isManekin || isLemariPutih;
 
     const lemariNum = isCartonBox ? rackId - 5 : 0;
     const letterIdx = isCartonBox ? (boxNum - 73) % 10 : 0;
@@ -376,6 +394,11 @@ export const generateInitialBoxes = () => {
       code = `M-${manIdx}`;
       boxType = 'MANNEQUIN';
       notes = `Manekin #${manIdx} - Display sample (Campur)`;
+    } else if (isLemariPutih) {
+      displayNumber = 'LP1';
+      code = 'LP-1';
+      boxType = 'WHITE_CABINET';
+      notes = 'Lemari Putih Besar - Penyimpanan sample (Campur)';
     }
 
     boxes.push({
@@ -391,7 +414,7 @@ export const generateInitialBoxes = () => {
       picName: picName,
       ppicId: isSharedArea ? '' : (ppicObj ? ppicObj.id : 'royan'),
       ppicNumber: isSharedArea ? 0 : (ppicObj ? ppicObj.ppicNumber : 1),
-      capacityLimit: isRakGantung ? 50 : (isManekin ? 5 : 20),
+      capacityLimit: isLemariPutih ? 100 : (isRakGantung ? 50 : (isManekin ? 5 : 20)),
       notes,
     });
   }

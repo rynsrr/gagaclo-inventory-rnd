@@ -23,6 +23,8 @@ export const MANEKIN_COUNT = 20;
 export const MANEKIN_BOX_START = 195;
 export const MANEKIN_BOX_END = MANEKIN_BOX_START + MANEKIN_COUNT - 1; // 214 (M1..M20)
 
+export const LEMARI_PUTIH_BOX_NUMBER = 215; // LP1 (Lemari Putih Besar)
+
 const PPIC_NAME_TO_LABEL = {
   royan: 'PPIC 1',
   cynara: 'PPIC 2',
@@ -68,8 +70,12 @@ export function isManekinBoxNumber(num) {
   return Number.isFinite(n) && n >= MANEKIN_BOX_START && n <= MANEKIN_BOX_END;
 }
 
+export function isLemariPutihBoxNumber(num) {
+  return Number(num) === LEMARI_PUTIH_BOX_NUMBER;
+}
+
 export function isSharedStorageBoxNumber(num) {
-  return isLemariBoxNumber(num) || isRakGantungBoxNumber(num) || isManekinBoxNumber(num);
+  return isLemariBoxNumber(num) || isRakGantungBoxNumber(num) || isManekinBoxNumber(num) || isLemariPutihBoxNumber(num);
 }
 
 export function getBoxDisplayNumber(boxOrNumber) {
@@ -102,6 +108,10 @@ function formatNumericBoxNumber(num) {
   // 20 Manekin (internal 195..214 -> M1..M20)
   if (num >= MANEKIN_BOX_START && num <= MANEKIN_BOX_END) {
     return `M${num - MANEKIN_BOX_START + 1}`;
+  }
+  // Lemari Putih Besar (internal 215 -> LP1)
+  if (num === LEMARI_PUTIH_BOX_NUMBER) {
+    return 'LP1';
   }
   return String(num);
 }
@@ -150,6 +160,11 @@ export function parseBoxInputToNumber(rawInput, boxes = []) {
     if (idx >= 1 && idx <= MANEKIN_COUNT) {
       return MANEKIN_BOX_START + idx - 1;
     }
+  }
+
+  // 2d. Pola Lemari Putih Besar (LP1, LP-1, LEMARI PUTIH, LEMARI PUTIH BESAR)
+  if (/^(?:LP[\s#-]*1|LEMARI\s*PUTIH(?:\s*BESAR)?)$/i.test(clean)) {
+    return LEMARI_PUTIH_BOX_NUMBER;
   }
 
   // 3. Angka biasa
