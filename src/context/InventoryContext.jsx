@@ -29,6 +29,7 @@ import { resolveUniqueCode, getNextSampleCode, getNextMaterialCode, allocateNext
 import { isItemDispatched, encodeDispatchTags, decodeDispatchData } from '../utils/dispatchUtils';
 import { isSuperuser, isHelper, isManager } from '../utils/authUtils';
 import { getLocalTodayIso, formatToDDMMYYYY, getItemRecordDate } from '../utils/dateUtils';
+import { getBoxDisplayNumber } from '../utils/boxDisplayUtils';
 export { isSuperuser, isHelper, isManager };
 import {
   checkAndTriggerDailyAutoBackup,
@@ -3606,7 +3607,7 @@ export const InventoryProvider = ({ children }) => {
         'Qty': item.qty,
         'Satuan': item.unit || item.satuan || 'PCS',
         'Kategori': item.category,
-        'Nomor Box': `BOX ${item.boxNumber}`,
+        'Nomor Box': `BOX ${getBoxDisplayNumber(box || item.boxNumber)}`,
         'Rak': box ? box.rackName : '',
         'Lokasi Rak': box ? box.location : '',
         'PIC PPIC': item.picName,
@@ -3617,12 +3618,12 @@ export const InventoryProvider = ({ children }) => {
     const wsItems = XLSX.utils.json_to_sheet(itemsData);
     XLSX.utils.book_append_sheet(wb, wsItems, 'Data Items & Sample');
 
-    // 2. Sheet Box Master (72 Boxes)
+    // 2. Sheet Box Master
     const boxesData = boxes.map((box) => {
       const boxItems = items.filter(i => Number(i.boxNumber) === box.boxNumber);
       const totalItemQty = boxItems.reduce((acc, curr) => acc + (Number(curr.qty) || 0), 0);
       return {
-        'Nomor Box': box.boxNumber,
+        'Nomor Box': getBoxDisplayNumber(box),
         'Kode Box': box.code,
         'Rak': box.rackName,
         'Kategori': box.category,
@@ -3634,7 +3635,7 @@ export const InventoryProvider = ({ children }) => {
       };
     });
     const wsBoxes = XLSX.utils.json_to_sheet(boxesData);
-    XLSX.utils.book_append_sheet(wb, wsBoxes, 'Master 72 Box');
+    XLSX.utils.book_append_sheet(wb, wsBoxes, 'Master Box');
 
     // 3. Sheet Racks Summary
     const racksSummary = racks.map((rack) => {
@@ -3667,7 +3668,7 @@ export const InventoryProvider = ({ children }) => {
         'Box Sample': sampleBoxes,
         'Box Material': materialBoxes,
         'Total Item Tercatat': ppicItems.length,
-        'Daftar Nomor Box': ppicBoxes.map(b => b.boxNumber).join(', '),
+        'Daftar Nomor Box': ppicBoxes.map(b => getBoxDisplayNumber(b)).join(', '),
       };
     });
     const wsPPIC = XLSX.utils.json_to_sheet(ppicSummary);
@@ -3679,7 +3680,7 @@ export const InventoryProvider = ({ children }) => {
       'Waktu / Tanggal': t.date,
       'Tipe Mutasi': t.type,
       'Nama Barang': t.itemName,
-      'Box': t.boxNumber,
+      'Box': t.boxNumber ? getBoxDisplayNumber(t.boxNumber) : '-',
       'Rak': t.rackName,
       'Qty': t.qty,
       'Satuan': t.unit,
