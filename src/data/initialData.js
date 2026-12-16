@@ -98,7 +98,7 @@ export const RACKS_DATA = [
     rackType: 'Rak Gantung',
     location: 'Sample warehouse (Area Gantung)',
     fullDescription: 'Rak Gantung 1, tempat simpan sample yang digantung',
-    boxRange: 'RG1',
+    boxRange: 'RAK GANTUNG 1',
     boxStart: 193,
     boxEnd: 193,
     totalBoxes: 1,
@@ -112,7 +112,7 @@ export const RACKS_DATA = [
     rackType: 'Rak Gantung',
     location: 'Sample warehouse (Area Gantung)',
     fullDescription: 'Rak Gantung 2, tempat simpan sample yang digantung',
-    boxRange: 'RG2',
+    boxRange: 'RAK GANTUNG 2',
     boxStart: 194,
     boxEnd: 194,
     totalBoxes: 1,
@@ -385,8 +385,8 @@ export const generateInitialBoxes = () => {
       boxType = 'CARTON';
       notes = `Box Carton Coklat - Campur (Lemari ${lemariNum})`;
     } else if (isRakGantung) {
-      displayNumber = `RG${rgIdx}`;
-      code = `RG-${rgIdx}`;
+      displayNumber = `RAK GANTUNG ${rgIdx}`;
+      code = `RAK GANTUNG ${rgIdx}`;
       boxType = 'HANGER';
       notes = `Rak Gantung ${rgIdx} - Tempat barang digantung (Campur)`;
     } else if (isManekin) {

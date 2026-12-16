@@ -105,8 +105,8 @@ export const Warehouse3DView = ({
   };
   const getMovableUnitLabel = (id) => {
     const n = Number(id);
-    if (n === 18) return 'RAK GANTUNG 1 (RG1)';
-    if (n === 19) return 'RAK GANTUNG 2 (RG2)';
+    if (n === 18) return 'RAK GANTUNG 1';
+    if (n === 19) return 'RAK GANTUNG 2';
     if (n === 20) return 'AREA MANEKIN (M1 - M20)';
     if (n === 21) return 'LEMARI PUTIH BESAR (LP1)';
     return `LEMARI ${n - 5}`;
@@ -1163,7 +1163,7 @@ export const Warehouse3DView = ({
       lemariGroupsRef.current.set(rgDef.rackId, rgGroup);
 
       const sign = createZoneSignSprite(
-        `${rgDef.label} (${rgDef.shortCode})`,
+        rgDef.label,
         `${rgItems.length} Item Digantung`,
         '#0e7490',
         '#67e8f9'
@@ -2189,8 +2189,8 @@ export const Warehouse3DView = ({
                     LEMARI {idx + 1} ({idx + 1}A - {idx + 1}J)
                   </option>
                 ))}
-                <option value={18}>RAK GANTUNG 1 (RG1)</option>
-                <option value={19}>RAK GANTUNG 2 (RG2)</option>
+                <option value={18}>RAK GANTUNG 1</option>
+                <option value={19}>RAK GANTUNG 2</option>
                 <option value={20}>AREA MANEKIN (M1 - M20)</option>
                 <option value={21}>LEMARI PUTIH BESAR (LP1)</option>
               </select>

@@ -230,7 +230,7 @@ export function dbBoxToLocal(db, defaultBoxes = []) {
   const displayNumber = isLemariNum
     ? `${lemariNum}${String.fromCharCode(65 + ((bNum - 73) % 10))}`
     : isRakGantungNum
-      ? `RG${rgNum}`
+      ? `RAK GANTUNG ${rgNum}`
       : isManekinNum
         ? `M${manNum}`
         : isLemariPutihNum
@@ -239,7 +239,7 @@ export function dbBoxToLocal(db, defaultBoxes = []) {
   const normalizedCode = isLemariNum
     ? `BOX-${displayNumber}`
     : isRakGantungNum
-      ? `RG-${rgNum}`
+      ? `RAK GANTUNG ${rgNum}`
       : isManekinNum
         ? `M-${manNum}`
         : isLemariPutihNum

@@ -118,9 +118,9 @@ function formatNumericBoxNumber(num) {
     const boxInLemari = offset % BOXES_PER_LEMARI; // 0..9 -> A..J
     return `${lemariIndex}${String.fromCharCode(65 + boxInLemari)}`;
   }
-  // 2 Rak Gantung (internal 193..194 -> RG1..RG2)
+  // 2 Rak Gantung (internal 193..194 -> RAK GANTUNG 1..RAK GANTUNG 2)
   if (num >= RAK_GANTUNG_BOX_START && num <= RAK_GANTUNG_BOX_END) {
-    return `RG${num - RAK_GANTUNG_BOX_START + 1}`;
+    return `RAK GANTUNG ${num - RAK_GANTUNG_BOX_START + 1}`;
   }
   // 20 Manekin (internal 195..214 -> M1..M20)
   if (num >= MANEKIN_BOX_START && num <= MANEKIN_BOX_END) {
