@@ -1,6 +1,7 @@
 import {
   formatPicToPpicLabel,
   getBoxDisplayNumber,
+  formatStorageLabel,
   parseBoxInputToNumber,
 } from './boxDisplayUtils.js';
 
@@ -88,11 +89,11 @@ export function parseInventoryRows(rows, boxes) {
       invalid('Tanggal harus YYYY-MM-DD atau NA bila tidak tersedia.');
     }
 
-    const displayBox = getBoxDisplayNumber(box);
+    const storageLabel = formatStorageLabel(box);
     const ppicLabel = formatPicToPpicLabel(box);
     const placeText = ppicLabel
-      ? `BOX ${displayBox} (${box.rackName} - ${ppicLabel})`
-      : `BOX ${displayBox} (${box.rackName})`;
+      ? `${storageLabel} (${box.rackName} - ${ppicLabel})`
+      : `${storageLabel} (${box.rackName})`;
 
     items.push({
       kode, sku: kode, name: description, description, deskripsi: description,

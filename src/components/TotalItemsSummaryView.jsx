@@ -42,7 +42,7 @@ import {
 } from 'lucide-react';
 import { isItemDispatched, decodeDispatchData } from '../utils/dispatchUtils';
 import { isSuperuser, isHelper } from '../utils/authUtils';
-import { getBoxDisplayNumber } from '../utils/boxDisplayUtils';
+import { getBoxDisplayNumber, formatStorageLabel } from '../utils/boxDisplayUtils';
 
 /**
  * Menghitung umur simpan item secara presisi berdasarkan tanggal masuk
@@ -191,7 +191,7 @@ export function TotalItemsSummaryView() {
           jumlah: Number.isFinite(Number(item.jumlah)) ? Number(item.jumlah) : (Number(item.qty) || 0),
           satuan: String(item.satuan || item.unit || 'PCE').toUpperCase() === 'PCS' ? 'PCE' : String(item.satuan || item.unit || 'PCE').toUpperCase(),
           place: item.place || (box ? `BOX ${box.boxNumber} (${box.rackName} - ${box.picName})` : 'NA'),
-          boxLabel: `BOX ${getBoxDisplayNumber(box || item.boxNumber)}`,
+          boxLabel: formatStorageLabel(box || item.boxNumber),
           boxNumber: Number(item.boxNumber) || 1,
           rackName: box ? box.rackName : 'NA',
           picName: item.picName || (box ? box.picName : 'NA'),

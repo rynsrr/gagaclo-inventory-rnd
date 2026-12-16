@@ -78,6 +78,23 @@ export function isSharedStorageBoxNumber(num) {
   return isLemariBoxNumber(num) || isRakGantungBoxNumber(num) || isManekinBoxNumber(num) || isLemariPutihBoxNumber(num);
 }
 
+/**
+ * Format label lokasi penyimpanan:
+ * - Rak Gantung (RG1-RG2) & Manekin (M1-M20): tanpa kata "BOX" (misal "RG1", "M5")
+ * - Rak 1-5 & Lemari 1-12: dengan kata "BOX" (misal "BOX 7", "BOX 2A")
+ */
+export function formatStorageLabel(boxOrNumber) {
+  const num =
+    boxOrNumber && typeof boxOrNumber === 'object'
+      ? Number(boxOrNumber.boxNumber ?? boxOrNumber.box_number)
+      : Number(boxOrNumber);
+  const disp = getBoxDisplayNumber(boxOrNumber);
+  if (isRakGantungBoxNumber(num) || isManekinBoxNumber(num)) {
+    return disp;
+  }
+  return `BOX ${disp}`;
+}
+
 export function getBoxDisplayNumber(boxOrNumber) {
   if (boxOrNumber && typeof boxOrNumber === 'object') {
     const num = Number(boxOrNumber.boxNumber ?? boxOrNumber.box_number);

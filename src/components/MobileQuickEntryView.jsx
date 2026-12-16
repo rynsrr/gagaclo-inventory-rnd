@@ -20,7 +20,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { getItemRecordDate, getLocalTodayIso, formatToDDMMYYYY } from '../utils/dateUtils';
-import { getBoxDisplayNumber, isLemariBoxNumber, isSharedStorageBoxNumber } from '../utils/boxDisplayUtils';
+import { getBoxDisplayNumber, isLemariBoxNumber, isSharedStorageBoxNumber, formatStorageLabel } from '../utils/boxDisplayUtils';
 import { CardPrintModal } from './CardPrintModal';
 import { TEAM_MEMBERS } from './TargetTeamBanner';
 
@@ -556,7 +556,7 @@ export const MobileQuickEntryView = ({
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-slate-900">
-                      BOX {getBoxDisplayNumber(activeBoxNumber)}
+                      {formatStorageLabel(activeBoxNumber)}
                     </span>
                     <span className="text-[10px] font-medium px-2 py-0.2 rounded-full bg-white border border-slate-200 text-slate-500">
                       {currentBox.rackName || 'RACK 1'}
@@ -663,12 +663,12 @@ export const MobileQuickEntryView = ({
                     Formulir Utama Input Sampel
                   </div>
                   <div className="text-[11px] text-blue-100 mt-0.5 font-normal">
-                    Langsung buka formulir input untuk BOX {getBoxDisplayNumber(activeBoxNumber)}
+                    Langsung buka formulir input untuk {formatStorageLabel(activeBoxNumber)}
                   </div>
                 </div>
               </div>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white shrink-0 border border-white/25 font-mono">
-                BOX {getBoxDisplayNumber(activeBoxNumber)}
+                {formatStorageLabel(activeBoxNumber)}
               </span>
             </button>
           </div>
@@ -724,7 +724,7 @@ export const MobileQuickEntryView = ({
                           {item.kode || item.itemCode || '-'}
                         </span>
                         <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 font-mono">
-                          BOX {getBoxDisplayNumber(item.boxNumber)}
+                          {formatStorageLabel(item.boxNumber)}
                         </span>
                       </div>
                       <div className="text-xs font-bold text-slate-900 truncate mt-0.5">
@@ -787,8 +787,8 @@ export const MobileQuickEntryView = ({
               </div>
               <p className="text-[11px] text-slate-500 max-w-[260px] mx-auto leading-relaxed">
                 {filterMode === 'my'
-                  ? `Gunakan tombol kamera di atas untuk mencatat sampel fisik ke BOX ${getBoxDisplayNumber(activeBoxNumber)}.`
-                  : `Stasiun siap. Arahkan kamera ke tag sampel fisik untuk mulai mengisi BOX ${getBoxDisplayNumber(activeBoxNumber)}.`}
+                  ? `Gunakan tombol kamera di atas untuk mencatat sampel fisik ke ${formatStorageLabel(activeBoxNumber)}.`
+                  : `Stasiun siap. Arahkan kamera ke tag sampel fisik untuk mulai mengisi ${formatStorageLabel(activeBoxNumber)}.`}
               </p>
             </div>
           )}

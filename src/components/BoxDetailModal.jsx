@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { 
   useInventory 
 } from '../context/InventoryContext';
-import { getBoxDisplayNumber } from '../utils/boxDisplayUtils';
+import { getBoxDisplayNumber, formatStorageLabel } from '../utils/boxDisplayUtils';
 import { getLocalTodayIso, getCodeWrittenBy } from '../utils/dateUtils';
 import { 
   X, 
@@ -478,7 +478,7 @@ function BoxDetail({ box }) {
       const rows = writtenItems.map((it) => [
         it.kode || it.sku || '-',
         it.style || it.deskripsi || it.name || '-',
-        `BOX ${displayBox} (${box.rackName || 'LANTAI'})`,
+        `${formatStorageLabel(box)} (${box.rackName || 'LANTAI'})`,
       ]);
 
       const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);

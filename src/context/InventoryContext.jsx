@@ -29,7 +29,7 @@ import { resolveUniqueCode, getNextSampleCode, getNextMaterialCode, allocateNext
 import { isItemDispatched, encodeDispatchTags, decodeDispatchData } from '../utils/dispatchUtils';
 import { isSuperuser, isHelper, isManager } from '../utils/authUtils';
 import { getLocalTodayIso, formatToDDMMYYYY, getItemRecordDate } from '../utils/dateUtils';
-import { getBoxDisplayNumber } from '../utils/boxDisplayUtils';
+import { getBoxDisplayNumber, formatStorageLabel } from '../utils/boxDisplayUtils';
 export { isSuperuser, isHelper, isManager };
 import {
   checkAndTriggerDailyAutoBackup,
@@ -3607,7 +3607,7 @@ export const InventoryProvider = ({ children }) => {
         'Qty': item.qty,
         'Satuan': item.unit || item.satuan || 'PCS',
         'Kategori': item.category,
-        'Nomor Box': `BOX ${getBoxDisplayNumber(box || item.boxNumber)}`,
+        'Nomor Box': formatStorageLabel(box || item.boxNumber),
         'Rak': box ? box.rackName : '',
         'Lokasi Rak': box ? box.location : '',
         'PIC PPIC': item.picName,

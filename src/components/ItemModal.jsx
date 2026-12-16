@@ -81,16 +81,16 @@ export function formatTodayDate() {
 }
 
 import { formatToDDMMYYYY } from '../utils/dateUtils';
-import { getBoxDisplayNumber, formatPicToPpicLabel, parseBoxInputToNumber } from '../utils/boxDisplayUtils';
+import { getBoxDisplayNumber, formatPicToPpicLabel, parseBoxInputToNumber, formatStorageLabel } from '../utils/boxDisplayUtils';
 export { formatToDDMMYYYY };
 
 function formatBoxPlaceLabel(boxObj, fallbackBoxNum) {
   const num = boxObj?.boxNumber ?? fallbackBoxNum;
-  const disp = getBoxDisplayNumber(boxObj || num);
-  if (!boxObj) return `BOX ${disp}`;
+  const label = formatStorageLabel(boxObj || num);
+  if (!boxObj) return label;
   const rackName = boxObj.rackName || 'LANTAI';
   const ppicLabel = formatPicToPpicLabel(boxObj);
-  return ppicLabel ? `BOX ${disp} (${rackName} - ${ppicLabel})` : `BOX ${disp} (${rackName})`;
+  return ppicLabel ? `${label} (${rackName} - ${ppicLabel})` : `${label} (${rackName})`;
 }
 
 export const ItemModal = () => {
@@ -472,8 +472,7 @@ const ItemModalContent = () => {
       }
 
       const shortCode = String(finalKode || '').replace(/^(SAMPLE|MAT)-/i, '').trim();
-      const displayBoxNum = getBoxDisplayNumber(boxObj || boxNum);
-      const shortLocation = `BOX ${displayBoxNum}`;
+      const shortLocation = formatStorageLabel(boxObj || boxNum);
 
       setSavedReminder({
         kode: shortCode,
