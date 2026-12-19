@@ -1160,6 +1160,14 @@ export const Warehouse3DView = ({
 
       scene.add(rgGroup);
       lemariGroupsRef.current.set(rgDef.rackId, rgGroup);
+      lemariConfsRef.current.set(rgDef.rackId, {
+        rackId: rgDef.rackId,
+        x: pos.x,
+        z: pos.z,
+        rotationY: pos.rotationY || 0,
+        customWidth: rackW,
+        customHeight: rackH + 0.5,
+      });
 
       const sign = createZoneSignSprite(
         rgDef.label,
@@ -1260,6 +1268,14 @@ export const Warehouse3DView = ({
 
       scene.add(lpGroup);
       lemariGroupsRef.current.set(21, lpGroup);
+      lemariConfsRef.current.set(21, {
+        rackId: 21,
+        x: lpPos.x,
+        z: lpPos.z,
+        rotationY: lpPos.rotationY || 0,
+        customWidth: cabW,
+        customHeight: cabH + 0.4,
+      });
 
       const lpSign = createZoneSignSprite(
         'LEMARI PUTIH BESAR (LP1)',
@@ -1382,6 +1398,14 @@ export const Warehouse3DView = ({
 
       scene.add(rdGroup);
       lemariGroupsRef.current.set(22, rdGroup);
+      lemariConfsRef.current.set(22, {
+        rackId: 22,
+        x: rdPos.x,
+        z: rdPos.z,
+        rotationY: rdPos.rotationY || 0,
+        customWidth: wallW,
+        customHeight: wallH + 0.4,
+      });
 
       const rdSign = createZoneSignSprite(
         'RAK DINDING (1 - 12)',
@@ -1458,13 +1482,13 @@ export const Warehouse3DView = ({
     // Helper: Fokus kamera close view tegak lurus menghadap muka rak (face side fit)
     const focusRackFaceSide = (rackId) => {
       const rId = Number(rackId);
-      const conf = rackPositions.find(r => Number(r.rackId) === rId);
+      const conf = rackPositions.find(r => Number(r.rackId) === rId) || lemariConfsRef.current.get(rId);
       if (!conf) return;
 
-      const { x: rx, z: rz, rotationY = 0, cols, rows, isCabinet = false } = conf;
-      const rackWidth = cols * 1.8 + (isCabinet ? 0.5 : 0.4);
+      const { x: rx, z: rz, rotationY = 0, cols = 2, rows = 3, isCabinet = false } = conf;
+      const rackWidth = conf.customWidth || (cols * 1.8 + (isCabinet ? 0.5 : 0.4));
       const shelfHeight = conf.shelfHeight || (isCabinet ? 1.32 : 1.9);
-      const totalRackHeight = rows * shelfHeight + 0.5;
+      const totalRackHeight = conf.customHeight || (rows * shelfHeight + 0.5);
 
       // Hitung dimensi & posisi plang judul rak (rack sign sprite) di atas rak
       const spriteW = Math.max(5.5, rackWidth * 0.78);
