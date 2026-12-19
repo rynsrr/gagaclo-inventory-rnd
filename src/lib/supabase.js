@@ -113,7 +113,7 @@ export function localItemToDb(item) {
     rack_name: item.rackName || item.rack_name || 'RACK 1',
     pic_name: (() => {
       const bNum = Number(item.boxNumber ?? item.box_number ?? 1);
-      if (bNum >= 73 && bNum <= 215) return '';
+      if (bNum >= 73 && bNum <= 227) return '';
       return item.picName !== undefined ? item.picName : (item.pic_name !== undefined ? item.pic_name : 'Royan');
     })(),
     category: upStr(item.category, 'SAMPLE'),
@@ -151,7 +151,7 @@ export function dbItemToLocal(db) {
     rackName: db.rack_name || db.rackName || 'RACK 1',
     picName: (() => {
       const bNum = Number(db.box_number ?? db.boxNumber ?? 1);
-      if (bNum >= 73 && bNum <= 215) return '';
+      if (bNum >= 73 && bNum <= 227) return '';
       return db.pic_name !== undefined && db.pic_name !== null ? db.pic_name : (db.picName ?? 'Royan');
     })(),
     category: upStr(db.category, 'SAMPLE'),
@@ -183,7 +183,7 @@ export function dbItemToLocal(db) {
 export function localBoxToDb(box) {
   const bNum = Number(box.boxNumber ?? box.box_number ?? 1);
   const rId = Number(box.rackId ?? box.rack_id ?? 0);
-  const isShared = (rId >= 6 && rId <= 21) || (bNum >= 73 && bNum <= 215);
+  const isShared = (rId >= 6 && rId <= 22) || (bNum >= 73 && bNum <= 227);
   const resolvedPic = box.picName !== undefined ? box.picName : (box.pic_name !== undefined ? box.pic_name : (isShared ? '' : 'Royan'));
   return {
     box_number: bNum,
@@ -205,28 +205,32 @@ export function dbBoxToLocal(db, defaultBoxes = []) {
   const isRakGantungNum = bNum >= 193 && bNum <= 194;
   const isManekinNum = bNum >= 195 && bNum <= 214;
   const isLemariPutihNum = bNum === 215;
+  const isRakDindingNum = bNum >= 216 && bNum <= 227;
   const lemariNum = isLemariNum ? Math.floor((bNum - 73) / 10) + 1 : 0;
   const rgNum = isRakGantungNum ? bNum - 192 : 0;
   const manNum = isManekinNum ? bNum - 194 : 0;
+  const rdNum = isRakDindingNum ? bNum - 215 : 0;
   const resolvedRackId = Number(
     db.rack_id ??
       defaultBox.rackId ??
-      (isLemariNum ? 5 + lemariNum : isRakGantungNum ? 17 + rgNum : isManekinNum ? 20 : isLemariPutihNum ? 21 : (db.rack_name === 'LANTAI' ? 0 : 1))
+      (isLemariNum ? 5 + lemariNum : isRakGantungNum ? 17 + rgNum : isManekinNum ? 20 : isLemariPutihNum ? 21 : isRakDindingNum ? 22 : (db.rack_name === 'LANTAI' ? 0 : 1))
   );
   const resolvedRackName =
     db.rack_name ||
     defaultBox.rackName ||
-    (isLemariNum ? `LEMARI ${lemariNum}` : isRakGantungNum ? `RAK GANTUNG ${rgNum}` : isManekinNum ? 'MANEKIN' : isLemariPutihNum ? 'LEMARI PUTIH BESAR' : 'LANTAI');
+    (isLemariNum ? `LEMARI ${lemariNum}` : isRakGantungNum ? `RAK GANTUNG ${rgNum}` : isManekinNum ? 'MANEKIN' : isLemariPutihNum ? 'LEMARI PUTIH BESAR' : isRakDindingNum ? 'RAK DINDING' : 'LANTAI');
   const isWhiteCabinet = defaultBox.boxType === 'WHITE_CABINET' || isLemariPutihNum || resolvedRackId === 21;
+  const isWallRack = defaultBox.boxType === 'WALL_RACK' || isRakDindingNum || resolvedRackId === 22;
   const isCarton =
     !isWhiteCabinet &&
+    !isWallRack &&
     (defaultBox.boxType === 'CARTON' ||
       isLemariNum ||
       (resolvedRackId >= 6 && resolvedRackId <= 17) ||
       String(db.code || '').toUpperCase().startsWith('CARTON'));
   const isHanger = defaultBox.boxType === 'HANGER' || isRakGantungNum || resolvedRackId === 18 || resolvedRackId === 19;
   const isMannequin = defaultBox.boxType === 'MANNEQUIN' || isManekinNum || resolvedRackId === 20;
-  const isShared = isCarton || isHanger || isMannequin || isWhiteCabinet;
+  const isShared = isCarton || isHanger || isMannequin || isWhiteCabinet || isWallRack;
   const displayNumber = isLemariNum
     ? `${lemariNum}${String.fromCharCode(65 + ((bNum - 73) % 10))}`
     : isRakGantungNum
@@ -235,7 +239,9 @@ export function dbBoxToLocal(db, defaultBoxes = []) {
         ? `M${manNum}`
         : isLemariPutihNum
           ? 'LP1'
-          : (defaultBox.displayNumber || String(bNum));
+          : isRakDindingNum
+            ? `RAK DINDING ${rdNum}`
+            : (defaultBox.displayNumber || String(bNum));
   const normalizedCode = isLemariNum
     ? `BOX-${displayNumber}`
     : isRakGantungNum
@@ -244,7 +250,9 @@ export function dbBoxToLocal(db, defaultBoxes = []) {
         ? `M-${manNum}`
         : isLemariPutihNum
           ? 'LP-1'
-          : (db.code || defaultBox.code);
+          : isRakDindingNum
+            ? `RAK DINDING ${rdNum}`
+            : (db.code || defaultBox.code);
   return {
     ...defaultBox,
     boxNumber: bNum,
@@ -256,31 +264,35 @@ export function dbBoxToLocal(db, defaultBoxes = []) {
     rackDescription: defaultBox.rackDescription || (
       resolvedRackName === 'LANTAI'
         ? 'Lantai (tanpa rak)'
-        : isWhiteCabinet
-          ? 'Lemari Putih Besar untuk penyimpanan sample (Campur)'
-          : isHanger
-            ? `Rak Gantung ${rgNum || 1}, tempat simpan barang digantung`
-            : isMannequin
-              ? `Manekin #${manNum || 1}, display sample`
-              : isCarton
-                ? `Lemari ${lemariNum || 1}, 10 box carton coklat`
-                : ''
+        : isWallRack
+          ? `Rak Dinding #${rdNum || 1}, rak tempel dinding (Campur)`
+          : isWhiteCabinet
+            ? 'Lemari Putih Besar untuk penyimpanan sample (Campur)'
+            : isHanger
+              ? `Rak Gantung ${rgNum || 1}, tempat simpan barang digantung`
+              : isMannequin
+                ? `Manekin #${manNum || 1}, display sample`
+                : isCarton
+                  ? `Lemari ${lemariNum || 1}, 10 box carton coklat`
+                  : ''
     ),
     location: defaultBox.location || (
       resolvedRackName === 'LANTAI'
         ? 'Lantai (tanpa rak)'
-        : isWhiteCabinet
-          ? 'Sample warehouse (Lemari Putih Besar)'
-          : isHanger
-            ? 'Sample warehouse (Area Gantung)'
-            : isMannequin
-              ? 'Sample warehouse (Area Display Manekin)'
-              : isCarton
-                ? 'Sample warehouse (Lemari Carton)'
-                : ''
+        : isWallRack
+          ? 'Sample warehouse (Area Dinding)'
+          : isWhiteCabinet
+            ? 'Sample warehouse (Lemari Putih Besar)'
+            : isHanger
+              ? 'Sample warehouse (Area Gantung)'
+              : isMannequin
+                ? 'Sample warehouse (Area Display Manekin)'
+                : isCarton
+                  ? 'Sample warehouse (Lemari Carton)'
+                  : ''
     ),
     category: db.category || defaultBox.category || 'SAMPLE',
-    boxType: isWhiteCabinet ? 'WHITE_CABINET' : isHanger ? 'HANGER' : isMannequin ? 'MANNEQUIN' : isCarton ? 'CARTON' : (defaultBox.boxType || 'CONTAINER'),
+    boxType: isWallRack ? 'WALL_RACK' : isWhiteCabinet ? 'WHITE_CABINET' : isHanger ? 'HANGER' : isMannequin ? 'MANNEQUIN' : isCarton ? 'CARTON' : (defaultBox.boxType || 'CONTAINER'),
     picName: isShared ? '' : (db.pic_name !== undefined && db.pic_name !== null ? db.pic_name : (defaultBox.picName ?? 'Royan')),
     // Leave ppicId empty when unknown: guessing 'royan' here would make a
     // rename of that person incorrectly reassign unrelated remote boxes.

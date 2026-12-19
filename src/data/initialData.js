@@ -147,6 +147,20 @@ export const RACKS_DATA = [
     badgeColor: 'bg-slate-100 text-slate-800 border-slate-300',
     accentColor: 'slate',
   },
+  {
+    id: 22,
+    name: 'RAK DINDING',
+    category: 'SAMPLE',
+    rackType: 'Rak Dinding',
+    location: 'Sample warehouse (Area Dinding)',
+    fullDescription: '12 Rak Dinding (RAK DINDING 1 - 12) ditempel di dinding untuk penyimpanan sample (Campur)',
+    boxRange: 'RAK DINDING 1 - 12',
+    boxStart: 216,
+    boxEnd: 227,
+    totalBoxes: 12,
+    badgeColor: 'bg-orange-100 text-orange-800 border-orange-300',
+    accentColor: 'orange',
+  },
 ];
 
 export const PPIC_MEMBERS = [
@@ -338,9 +352,10 @@ export const generateInitialBoxes = () => {
   // Rak Gantung 1 - 2 (internal 193 - 194: RG1, RG2)
   // 20 Manekin (internal 195 - 214: M1 - M20)
   // Lemari Putih Besar (internal 215: LP1)
+  // 12 Rak Dinding (internal 216 - 227: RAK DINDING 1 - 12)
   // Semua area tambahan di atas PIC dikosongkan karena campur
   const boxes = [];
-  for (let boxNum = 1; boxNum <= 215; boxNum++) {
+  for (let boxNum = 1; boxNum <= 227; boxNum++) {
     let rackId = 1;
     if (boxNum >= 1 && boxNum <= 16) rackId = 1;
     else if (boxNum >= 17 && boxNum <= 36) rackId = 2;
@@ -357,6 +372,8 @@ export const generateInitialBoxes = () => {
       rackId = 20; // MANEKIN (M1..M20)
     } else if (boxNum === 215) {
       rackId = 21; // LEMARI PUTIH BESAR (LP1)
+    } else if (boxNum >= 216 && boxNum <= 227) {
+      rackId = 22; // RAK DINDING (RAK DINDING 1..12)
     }
 
     const rack = RACKS_DATA.find(r => r.id === rackId);
@@ -364,12 +381,14 @@ export const generateInitialBoxes = () => {
     const isRakGantung = rackId === 18 || rackId === 19;
     const isManekin = rackId === 20;
     const isLemariPutih = rackId === 21;
-    const isSharedArea = isCartonBox || isRakGantung || isManekin || isLemariPutih;
+    const isRakDinding = rackId === 22;
+    const isSharedArea = isCartonBox || isRakGantung || isManekin || isLemariPutih || isRakDinding;
 
     const lemariNum = isCartonBox ? rackId - 5 : 0;
     const letterIdx = isCartonBox ? (boxNum - 73) % 10 : 0;
     const rgIdx = isRakGantung ? boxNum - 192 : 0; // 1..2
     const manIdx = isManekin ? boxNum - 194 : 0; // 1..20
+    const rdIdx = isRakDinding ? boxNum - 215 : 0; // 1..12
 
     const picName = isSharedArea ? '' : (ppicByBoxNumber[boxNum] || 'Royan');
     const ppicObj = isSharedArea ? null : PPIC_MEMBERS.find(p => p.name === picName);
@@ -399,6 +418,11 @@ export const generateInitialBoxes = () => {
       code = 'LP-1';
       boxType = 'WHITE_CABINET';
       notes = 'Lemari Putih Besar - Penyimpanan sample (Campur)';
+    } else if (isRakDinding) {
+      displayNumber = `RAK DINDING ${rdIdx}`;
+      code = `RAK DINDING ${rdIdx}`;
+      boxType = 'WALL_RACK';
+      notes = `Rak Dinding #${rdIdx} - Rak tempel dinding (Campur)`;
     }
 
     boxes.push({

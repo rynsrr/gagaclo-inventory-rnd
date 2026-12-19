@@ -102,6 +102,7 @@ export const Warehouse3DView = ({
     19: { x: 26.5, z: -22.5, rotationY: 0 },
     20: { x: 38.0, z: -22.5, rotationY: 0 },
     21: { x: 49.5, z: -22.5, rotationY: 0 },
+    22: { x: 32.0, z: -15.8, rotationY: Math.PI },
   };
   const getMovableUnitLabel = (id) => {
     const n = Number(id);
@@ -109,6 +110,7 @@ export const Warehouse3DView = ({
     if (n === 19) return 'RAK GANTUNG 2';
     if (n === 20) return 'AREA MANEKIN (M1 - M20)';
     if (n === 21) return 'LEMARI PUTIH BESAR (LP1)';
+    if (n === 22) return 'RAK DINDING (1 - 12)';
     return `LEMARI ${n - 5}`;
   };
   const [lemariPositions, setLemariPositions] = useState(() => {
@@ -1392,6 +1394,128 @@ export const Warehouse3DView = ({
       lemariSpritesRef.current.set(21, lpSign);
     }
 
+    // 9. 12 Rak Dinding (rackId 22 -> RAK DINDING 1..12, internal boxNumber 216..227)
+    {
+      const rdPos = lemariPositionsRef.current[22] || DEFAULT_LEMARI_POSITIONS[22];
+      const rdGroup = new THREE.Group();
+      rdGroup.position.set(rdPos.x, 0, rdPos.z);
+      rdGroup.rotation.y = rdPos.rotationY || 0;
+
+      const cols = 4;
+      const rows = 3;
+      const spacingX = 2.35;
+      const spacingY = 1.05;
+      const wallW = cols * spacingX + 0.8;
+      const wallH = rows * spacingY + 1.1;
+
+      const wallBoardMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.75, metalness: 0.05 });
+      const bracketMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 });
+
+      // Wall mounting backing board
+      const wallBoard = new THREE.Mesh(new THREE.BoxGeometry(wallW, wallH, 0.16), wallBoardMat);
+      wallBoard.position.set(0, wallH / 2 + 0.2, -0.42);
+      wallBoard.castShadow = true;
+      wallBoard.receiveShadow = true;
+      rdGroup.add(wallBoard);
+
+      let totalRdItems = 0;
+
+      for (let i = 0; i < 12; i++) {
+        const bNum = 216 + i; // RAK DINDING 1..12
+        const rdIdx = i + 1;
+        const boxObj = boxes.find((b) => Number(b.boxNumber) === bNum) || {
+          boxNumber: bNum,
+          displayNumber: `RAK DINDING ${rdIdx}`,
+          code: `RAK DINDING ${rdIdx}`,
+          rackId: 22,
+          rackName: 'RAK DINDING',
+          category: 'SAMPLE',
+          picName: '',
+        };
+        const rdItems = getItemsInBox(bNum);
+        totalRdItems += rdItems.length;
+
+        const col = i % cols;
+        const row = Math.floor(i / cols); // 0 (top) .. 2 (bottom)
+        const sx = (col - (cols - 1) / 2) * spacingX;
+        const sy = 3.25 - row * spacingY;
+
+        // Metal L-brackets under each shelf
+        [-0.72, 0.72].forEach((bx) => {
+          const vBr = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.35, 0.08), bracketMat);
+          vBr.position.set(sx + bx, sy - 0.22, -0.3);
+          rdGroup.add(vBr);
+          const hBr = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.62), bracketMat);
+          hBr.position.set(sx + bx, sy - 0.08, -0.02);
+          rdGroup.add(hBr);
+        });
+
+        // Clickable wall shelf plank
+        const shelfMat = new THREE.MeshStandardMaterial({
+          color: rdItems.length > 0 ? 0xea580c : 0xf8fafc,
+          roughness: 0.45,
+          metalness: 0.08,
+          emissive: new THREE.Color(0x000000),
+          emissiveIntensity: 0,
+        });
+        const shelfMesh = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.14, 0.72), shelfMat);
+        shelfMesh.position.set(sx, sy, 0.02);
+        shelfMesh.castShadow = true;
+        shelfMesh.receiveShadow = true;
+        shelfMesh.userData = {
+          boxNumber: bNum,
+          code: boxObj.code,
+          rackId: 22,
+          rackName: 'RAK DINDING',
+          category: 'SAMPLE',
+          picName: '',
+          baseColor: 0xea580c,
+          initialLocalX: sx,
+          initialLocalY: sy,
+          initialLocalZ: 0.02,
+          initialX: rdPos.x + sx,
+          initialY: sy,
+          initialZ: rdPos.z + 0.02,
+        };
+        rdGroup.add(shelfMesh);
+        boxMeshes.push(shelfMesh);
+
+        // Mini label badge mounted on front edge of each wall shelf (RD 1..12)
+        const rc = document.createElement('canvas');
+        rc.width = 256;
+        rc.height = 64;
+        const rctx = rc.getContext('2d');
+        rctx.fillStyle = rdItems.length > 0 ? '#c2410c' : '#1e293b';
+        rctx.beginPath();
+        rctx.roundRect(4, 4, 248, 56, 12);
+        rctx.fill();
+        rctx.fillStyle = '#ffffff';
+        rctx.font = 'bold 26px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        rctx.textAlign = 'center';
+        rctx.textBaseline = 'middle';
+        rctx.fillText(`RAK DINDING ${rdIdx}`, 128, 33);
+        const rtex = new THREE.CanvasTexture(rc);
+        rtex.colorSpace = THREE.SRGBColorSpace;
+        const rspr = new THREE.Sprite(new THREE.SpriteMaterial({ map: rtex, transparent: true }));
+        rspr.scale.set(1.5, 0.36, 1);
+        rspr.position.set(sx, sy + 0.28, 0.28);
+        rdGroup.add(rspr);
+      }
+
+      scene.add(rdGroup);
+      lemariGroupsRef.current.set(22, rdGroup);
+
+      const rdSign = createZoneSignSprite(
+        'RAK DINDING (1 - 12)',
+        `12 Rak Dinding • ${totalRdItems} Item Tersimpan`,
+        '#c2410c',
+        '#fdba74'
+      );
+      rdSign.position.set(rdPos.x, wallH + 0.95, rdPos.z);
+      scene.add(rdSign);
+      lemariSpritesRef.current.set(22, rdSign);
+    }
+
     boxMeshesRef.current = boxMeshes;
     interactiveRackMeshesRef.current = interactiveRackMeshes;
 
@@ -2193,6 +2317,7 @@ export const Warehouse3DView = ({
                 <option value={19}>RAK GANTUNG 2</option>
                 <option value={20}>AREA MANEKIN (M1 - M20)</option>
                 <option value={21}>LEMARI PUTIH BESAR (LP1)</option>
+                <option value={22}>RAK DINDING (1 - 12)</option>
               </select>
               <button
                 type="button"

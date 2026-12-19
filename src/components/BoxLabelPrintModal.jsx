@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { X, Printer, CheckSquare, Square, Search, Trash2, Check } from 'lucide-react';
 import { BoxLabel } from './BoxLabel';
 import { useInventory } from '../context/InventoryContext';
-import { getBoxDisplayNumber, formatPicToPpicLabel } from '../utils/boxDisplayUtils';
+import { getBoxDisplayNumber, formatPicToPpicLabel, getBoxLabelHeaderAndCode } from '../utils/boxDisplayUtils';
 
 export const BoxLabelPrintModal = ({ isOpen, onClose, initialBoxNumber = null }) => {
   const { boxes, racks, ppicMembers } = useInventory();
@@ -104,8 +104,7 @@ export const BoxLabelPrintModal = ({ isOpen, onClose, initialBoxNumber = null })
 
     const renderSlotHtml = (box) => {
       if (!box) return `<div class="a5-slot"></div>`;
-      const headerTitle = box.category === 'MATERIAL' ? 'MATERIAL BOX' : 'SAMPLE BOX';
-      const displayNum = getBoxDisplayNumber(box);
+      const { headerTitle, centerCode: displayNum } = getBoxLabelHeaderAndCode(box);
       const isLongNum = displayNum.length >= 3;
       const picLabel = formatPicToPpicLabel(box);
       const picText = picLabel ? escapeHtml(picLabel) : '&nbsp;';

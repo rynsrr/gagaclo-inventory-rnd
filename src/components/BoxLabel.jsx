@@ -1,5 +1,5 @@
 import React from 'react';
-import { getBoxDisplayNumber, formatPicToPpicLabel } from '../utils/boxDisplayUtils';
+import { getBoxDisplayNumber, formatPicToPpicLabel, getBoxLabelHeaderAndCode } from '../utils/boxDisplayUtils';
 
 /**
  * Exact replica of the official GAGACLO Box Label (A5 landscape):
@@ -22,8 +22,7 @@ import { getBoxDisplayNumber, formatPicToPpicLabel } from '../utils/boxDisplayUt
 export const BoxLabel = ({ box, isPrintMode = false, fitA4Sheet = false }) => {
   if (!box) return null;
 
-  const headerTitle = box.category === 'MATERIAL' ? 'MATERIAL BOX' : 'SAMPLE BOX';
-  const displayNum = getBoxDisplayNumber(box);
+  const { headerTitle, centerCode: displayNum } = getBoxLabelHeaderAndCode(box);
   const locationText = `${box.rackName || ''}  |  ${box.rackDescription || box.location || ''}`;
 
   const printSizeClass = fitA4Sheet

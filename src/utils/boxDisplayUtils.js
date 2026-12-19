@@ -25,6 +25,10 @@ export const MANEKIN_BOX_END = MANEKIN_BOX_START + MANEKIN_COUNT - 1; // 214 (M1
 
 export const LEMARI_PUTIH_BOX_NUMBER = 215; // LP1 (Lemari Putih Besar)
 
+export const RAK_DINDING_COUNT = 12;
+export const RAK_DINDING_BOX_START = 216;
+export const RAK_DINDING_BOX_END = RAK_DINDING_BOX_START + RAK_DINDING_COUNT - 1; // 227 (RAK DINDING 1..12)
+
 const PPIC_NAME_TO_LABEL = {
   royan: 'PPIC 1',
   cynara: 'PPIC 2',
@@ -74,13 +78,24 @@ export function isLemariPutihBoxNumber(num) {
   return Number(num) === LEMARI_PUTIH_BOX_NUMBER;
 }
 
+export function isRakDindingBoxNumber(num) {
+  const n = Number(num);
+  return Number.isFinite(n) && n >= RAK_DINDING_BOX_START && n <= RAK_DINDING_BOX_END;
+}
+
 export function isSharedStorageBoxNumber(num) {
-  return isLemariBoxNumber(num) || isRakGantungBoxNumber(num) || isManekinBoxNumber(num) || isLemariPutihBoxNumber(num);
+  return (
+    isLemariBoxNumber(num) ||
+    isRakGantungBoxNumber(num) ||
+    isManekinBoxNumber(num) ||
+    isLemariPutihBoxNumber(num) ||
+    isRakDindingBoxNumber(num)
+  );
 }
 
 /**
  * Format label lokasi penyimpanan:
- * - Rak Gantung (RG1-RG2) & Manekin (M1-M20): tanpa kata "BOX" (misal "RG1", "M5")
+ * - Rak Gantung, Manekin, & Rak Dinding: tanpa kata "BOX" (misal "RAK GANTUNG 1", "M5", "RAK DINDING 1")
  * - Rak 1-5 & Lemari 1-12: dengan kata "BOX" (misal "BOX 7", "BOX 2A")
  */
 export function formatStorageLabel(boxOrNumber) {
@@ -89,10 +104,31 @@ export function formatStorageLabel(boxOrNumber) {
       ? Number(boxOrNumber.boxNumber ?? boxOrNumber.box_number)
       : Number(boxOrNumber);
   const disp = getBoxDisplayNumber(boxOrNumber);
-  if (isRakGantungBoxNumber(num) || isManekinBoxNumber(num)) {
+  if (isRakGantungBoxNumber(num) || isManekinBoxNumber(num) || isRakDindingBoxNumber(num)) {
     return disp;
   }
   return `BOX ${disp}`;
+}
+
+/**
+ * Mengembalikan { headerTitle, centerCode } untuk cetak label tempelan (A5 Landscape).
+ */
+export function getBoxLabelHeaderAndCode(box) {
+  const num = Number(box?.boxNumber ?? box?.box_number);
+  if (isRakDindingBoxNumber(num)) {
+    return { headerTitle: 'RAK DINDING', centerCode: String(num - RAK_DINDING_BOX_START + 1) };
+  }
+  if (isRakGantungBoxNumber(num)) {
+    return { headerTitle: 'RAK GANTUNG', centerCode: String(num - RAK_GANTUNG_BOX_START + 1) };
+  }
+  if (isManekinBoxNumber(num)) {
+    return { headerTitle: 'MANEKIN', centerCode: `M${num - MANEKIN_BOX_START + 1}` };
+  }
+  if (isLemariPutihBoxNumber(num)) {
+    return { headerTitle: 'LEMARI PUTIH BESAR', centerCode: 'LP1' };
+  }
+  const headerTitle = box?.category === 'MATERIAL' ? 'MATERIAL BOX' : 'SAMPLE BOX';
+  return { headerTitle, centerCode: getBoxDisplayNumber(box) };
 }
 
 export function getBoxDisplayNumber(boxOrNumber) {
@@ -129,6 +165,10 @@ function formatNumericBoxNumber(num) {
   // Lemari Putih Besar (internal 215 -> LP1)
   if (num === LEMARI_PUTIH_BOX_NUMBER) {
     return 'LP1';
+  }
+  // 12 Rak Dinding (internal 216..227 -> RAK DINDING 1..RAK DINDING 12)
+  if (num >= RAK_DINDING_BOX_START && num <= RAK_DINDING_BOX_END) {
+    return `RAK DINDING ${num - RAK_DINDING_BOX_START + 1}`;
   }
   return String(num);
 }
@@ -182,6 +222,15 @@ export function parseBoxInputToNumber(rawInput, boxes = []) {
   // 2d. Pola Lemari Putih Besar (LP1, LP-1, LEMARI PUTIH, LEMARI PUTIH BESAR)
   if (/^(?:LP[\s#-]*1|LEMARI\s*PUTIH(?:\s*BESAR)?)$/i.test(clean)) {
     return LEMARI_PUTIH_BOX_NUMBER;
+  }
+
+  // 2e. Pola Rak Dinding (RD1..RD12, RD-1..RD-12, RAK DINDING 1..12)
+  const rdMatch = clean.match(/^(?:RD|RAK\s*DINDING)[\s#-]*(\d+)$/i);
+  if (rdMatch) {
+    const idx = parseInt(rdMatch[1], 10);
+    if (idx >= 1 && idx <= RAK_DINDING_COUNT) {
+      return RAK_DINDING_BOX_START + idx - 1;
+    }
   }
 
   // 3. Angka biasa
