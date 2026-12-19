@@ -120,20 +120,6 @@ export const RACKS_DATA = [
     accentColor: 'cyan',
   },
   {
-    id: 20,
-    name: 'MANEKIN',
-    category: 'SAMPLE',
-    rackType: 'Manekin',
-    location: 'Sample warehouse (Area Display Manekin)',
-    fullDescription: '20 Manekin display (M1 - M20) untuk simpan & pajang sample',
-    boxRange: 'M1 - M20',
-    boxStart: 195,
-    boxEnd: 214,
-    totalBoxes: 20,
-    badgeColor: 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-300',
-    accentColor: 'fuchsia',
-  },
-  {
     id: 21,
     name: 'LEMARI PUTIH BESAR',
     category: 'SAMPLE',
@@ -349,13 +335,13 @@ export const generateInitialBoxes = () => {
   [69, 70, 71].forEach(b => { ppicByBoxNumber[b] = 'Hanami'; });
 
   // Lemari 1 - 12 (120 Box Carton Coklat: Box 1A - 12J, internal 73 - 192)
-  // Rak Gantung 1 - 2 (internal 193 - 194: RG1, RG2)
-  // 20 Manekin (internal 195 - 214: M1 - M20)
+  // Rak Gantung 1 - 2 (internal 193 - 194: RAK GANTUNG 1, RAK GANTUNG 2)
   // Lemari Putih Besar (internal 215: LP1)
   // 12 Rak Dinding (internal 216 - 227: RAK DINDING 1 - 12)
   // Semua area tambahan di atas PIC dikosongkan karena campur
   const boxes = [];
   for (let boxNum = 1; boxNum <= 227; boxNum++) {
+    if (boxNum >= 195 && boxNum <= 214) continue; // Slot 195-214 tidak dipakai (Manekin dihapus)
     let rackId = 1;
     if (boxNum >= 1 && boxNum <= 16) rackId = 1;
     else if (boxNum >= 17 && boxNum <= 36) rackId = 2;
@@ -368,8 +354,6 @@ export const generateInitialBoxes = () => {
       rackId = 18; // RAK GANTUNG 1
     } else if (boxNum === 194) {
       rackId = 19; // RAK GANTUNG 2
-    } else if (boxNum >= 195 && boxNum <= 214) {
-      rackId = 20; // MANEKIN (M1..M20)
     } else if (boxNum === 215) {
       rackId = 21; // LEMARI PUTIH BESAR (LP1)
     } else if (boxNum >= 216 && boxNum <= 227) {
@@ -379,15 +363,13 @@ export const generateInitialBoxes = () => {
     const rack = RACKS_DATA.find(r => r.id === rackId);
     const isCartonBox = rackId >= 6 && rackId <= 17;
     const isRakGantung = rackId === 18 || rackId === 19;
-    const isManekin = rackId === 20;
     const isLemariPutih = rackId === 21;
     const isRakDinding = rackId === 22;
-    const isSharedArea = isCartonBox || isRakGantung || isManekin || isLemariPutih || isRakDinding;
+    const isSharedArea = isCartonBox || isRakGantung || isLemariPutih || isRakDinding;
 
     const lemariNum = isCartonBox ? rackId - 5 : 0;
     const letterIdx = isCartonBox ? (boxNum - 73) % 10 : 0;
     const rgIdx = isRakGantung ? boxNum - 192 : 0; // 1..2
-    const manIdx = isManekin ? boxNum - 194 : 0; // 1..20
     const rdIdx = isRakDinding ? boxNum - 215 : 0; // 1..12
 
     const picName = isSharedArea ? '' : (ppicByBoxNumber[boxNum] || 'Royan');
@@ -408,11 +390,6 @@ export const generateInitialBoxes = () => {
       code = `RAK GANTUNG ${rgIdx}`;
       boxType = 'HANGER';
       notes = `Rak Gantung ${rgIdx} - Tempat barang digantung (Campur)`;
-    } else if (isManekin) {
-      displayNumber = `M${manIdx}`;
-      code = `M-${manIdx}`;
-      boxType = 'MANNEQUIN';
-      notes = `Manekin #${manIdx} - Display sample (Campur)`;
     } else if (isLemariPutih) {
       displayNumber = 'LP1';
       code = 'LP-1';
@@ -438,7 +415,7 @@ export const generateInitialBoxes = () => {
       picName: picName,
       ppicId: isSharedArea ? '' : (ppicObj ? ppicObj.id : 'royan'),
       ppicNumber: isSharedArea ? 0 : (ppicObj ? ppicObj.ppicNumber : 1),
-      capacityLimit: isLemariPutih ? 100 : (isRakGantung ? 50 : (isManekin ? 5 : 20)),
+      capacityLimit: isLemariPutih ? 100 : (isRakGantung ? 50 : 20),
       notes,
     });
   }

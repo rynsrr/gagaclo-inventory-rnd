@@ -347,7 +347,7 @@ export const InventoryProvider = ({ children }) => {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          const migrated = parsed.map(r => {
+          const migrated = parsed.filter(r => Number(r.id) !== 20).map(r => {
             if ([3, 4, 5].includes(Number(r.id)) && r.category === 'MATERIAL') {
               return { ...r, category: 'SAMPLE' };
             }
@@ -547,7 +547,9 @@ export const InventoryProvider = ({ children }) => {
             Number(b.boxNumber) > 0 &&
             b.code !== 'DELETED' &&
             b.rackName !== 'DELETED' &&
-            String(b.picName).trim().toLowerCase() !== 'anzo'
+            String(b.picName).trim().toLowerCase() !== 'anzo' &&
+            Number(b.rackId) !== 20 &&
+            !(Number(b.boxNumber) >= 195 && Number(b.boxNumber) <= 214)
           )).map(b => {
             // Auto-migration: Racks 1-5 (boxes 1-72) dialokasikan penuh untuk SAMPLE
             if (Number(b.boxNumber) >= 1 && Number(b.boxNumber) <= 72 && b.category === 'MATERIAL') {
@@ -1601,10 +1603,12 @@ export const InventoryProvider = ({ children }) => {
         }
 
         setBoxes(prev => {
-          // Remove any deleted box (kecuali box Lemari 1 yang baru dimigrasi) atau box dengan PIC Anzo
+          // Remove any deleted box (kecuali box Lemari yang baru dimigrasi), box PIC Anzo, atau Manekin (195-214)
           const cleanedPrev = prev.filter(b => (
             (!deletedBoxNumbers.has(Number(b.boxNumber)) || lemariBoxNums.has(Number(b.boxNumber))) &&
-            String(b.picName).trim().toLowerCase() !== 'anzo'
+            String(b.picName).trim().toLowerCase() !== 'anzo' &&
+            Number(b.rackId) !== 20 &&
+            !(Number(b.boxNumber) >= 195 && Number(b.boxNumber) <= 214)
           ));
 
           const updated = cleanedPrev.map(box => {

@@ -83,32 +83,34 @@ export const Warehouse3DView = ({
   const [pinnedFloorCoord, setPinnedFloorCoord] = useState(null);
   const lastCursorCoordRef = useRef({ x: null, z: null });
 
-  const LEMARI_POS_MAP_KEY = 'gagaclo_lemari_positions_v1';
-  const LEGACY_LEMARI1_KEY = 'gagaclo_lemari1_pos_v1';
+  const LEMARI_POS_MAP_KEY = 'gagaclo_lemari_positions_v2';
   const DEFAULT_LEMARI_POSITIONS = {
-    6:  { x: 13.5, z: -33.5, rotationY: -Math.PI / 2 },
-    7:  { x: 20.0, z: -48.2, rotationY: 0 },
-    8:  { x: 25.5, z: -48.2, rotationY: 0 },
-    9:  { x: 31.0, z: -48.2, rotationY: 0 },
-    10: { x: 36.5, z: -48.2, rotationY: 0 },
-    11: { x: 42.0, z: -48.2, rotationY: 0 },
-    12: { x: 47.5, z: -48.2, rotationY: 0 },
-    13: { x: 53.0, z: -42.5, rotationY: -Math.PI / 2 },
-    14: { x: 53.0, z: -36.5, rotationY: -Math.PI / 2 },
-    15: { x: 45.0, z: -31.8, rotationY: Math.PI },
-    16: { x: 39.5, z: -31.8, rotationY: Math.PI },
-    17: { x: 25.0, z: -15.8, rotationY: Math.PI },
-    18: { x: 20.0, z: -22.5, rotationY: 0 },
-    19: { x: 26.5, z: -22.5, rotationY: 0 },
-    20: { x: 38.0, z: -22.5, rotationY: 0 },
-    21: { x: 49.5, z: -22.5, rotationY: 0 },
-    22: { x: 32.0, z: -15.8, rotationY: Math.PI },
+    // Baris Utara (menghadap Selatan): LEMARI 1 - 6 berjajar rapi
+    6:  { x: 20.5, z: -47.5, rotationY: 0 },
+    7:  { x: 25.7, z: -47.5, rotationY: 0 },
+    8:  { x: 30.9, z: -47.5, rotationY: 0 },
+    9:  { x: 36.1, z: -47.5, rotationY: 0 },
+    10: { x: 41.3, z: -47.5, rotationY: 0 },
+    11: { x: 46.5, z: -47.5, rotationY: 0 },
+    // Baris Tengah-Selatan (menghadap Utara, berhadapan rapi dengan lorong lebar): LEMARI 7 - 12
+    12: { x: 20.5, z: -33.5, rotationY: Math.PI },
+    13: { x: 25.7, z: -33.5, rotationY: Math.PI },
+    14: { x: 30.9, z: -33.5, rotationY: Math.PI },
+    15: { x: 36.1, z: -33.5, rotationY: Math.PI },
+    16: { x: 41.3, z: -33.5, rotationY: Math.PI },
+    17: { x: 46.5, z: -33.5, rotationY: Math.PI },
+    // Area Selatan Wing: 2 Rak Gantung sejajar rapi
+    18: { x: 19.5, z: -22.5, rotationY: 0 },
+    19: { x: 25.5, z: -22.5, rotationY: 0 },
+    // Dinding Timur (menghadap Barat): Lemari Putih Besar
+    21: { x: 53.0, z: -40.5, rotationY: -Math.PI / 2 },
+    // Dinding Selatan (menghadap Utara, sejajar RACK 2): 12 Rak Dinding
+    22: { x: 38.5, z: -16.5, rotationY: Math.PI },
   };
   const getMovableUnitLabel = (id) => {
     const n = Number(id);
     if (n === 18) return 'RAK GANTUNG 1';
     if (n === 19) return 'RAK GANTUNG 2';
-    if (n === 20) return 'AREA MANEKIN (M1 - M20)';
     if (n === 21) return 'LEMARI PUTIH BESAR (LP1)';
     if (n === 22) return 'RAK DINDING (1 - 12)';
     return `LEMARI ${n - 5}`;
@@ -116,23 +118,17 @@ export const Warehouse3DView = ({
   const [lemariPositions, setLemariPositions] = useState(() => {
     const merged = { ...DEFAULT_LEMARI_POSITIONS };
     try {
-      const legacy = localStorage.getItem(LEGACY_LEMARI1_KEY);
-      if (legacy) {
-        const p = JSON.parse(legacy);
-        if (Number.isFinite(p?.x) && Number.isFinite(p?.z)) {
-          merged[6] = { x: Number(p.x), z: Number(p.z), rotationY: Number.isFinite(p.rotationY) ? Number(p.rotationY) : -Math.PI / 2 };
-        }
-      }
       const saved = localStorage.getItem(LEMARI_POS_MAP_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
           Object.entries(parsed).forEach(([idKey, val]) => {
-            if (Number.isFinite(val?.x) && Number.isFinite(val?.z)) {
-              merged[Number(idKey)] = {
+            const idNum = Number(idKey);
+            if (idNum !== 20 && Number.isFinite(val?.x) && Number.isFinite(val?.z)) {
+              merged[idNum] = {
                 x: Number(val.x),
                 z: Number(val.z),
-                rotationY: Number.isFinite(val.rotationY) ? Number(val.rotationY) : 0,
+                rotationY: Number.isFinite(val.rotationY) ? Number(val.rotationY) : (DEFAULT_LEMARI_POSITIONS[idNum]?.rotationY || 0),
               };
             }
           });
@@ -512,8 +508,9 @@ export const Warehouse3DView = ({
     lemariSpritesRef.current.clear();
     lemariConfsRef.current.clear();
     let nextExtraX = 22;
+    const CUSTOM_3D_RACK_IDS = new Set([18, 19, 20, 21, 22]);
     const rackPositions = racks
-      .filter((r) => Number(r.id) !== 0)
+      .filter((r) => Number(r.id) !== 0 && !CUSTOM_3D_RACK_IDS.has(Number(r.id)))
       .map((r) => {
         const preset = presetPositions[r.id];
         if (preset) {
@@ -1175,126 +1172,7 @@ export const Warehouse3DView = ({
       lemariSpritesRef.current.set(rgDef.rackId, sign);
     });
 
-    // 7. 20 Manekin Display (rackId 20 -> M1..M20, internal boxNumber 195..214)
-    {
-      const manPos = lemariPositionsRef.current[20] || DEFAULT_LEMARI_POSITIONS[20];
-      const manGroup = new THREE.Group();
-      manGroup.position.set(manPos.x, 0, manPos.z);
-      manGroup.rotation.y = manPos.rotationY || 0;
-
-      const baseDiskMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
-      const poleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.8 });
-      const headMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.05 });
-
-      let totalManItems = 0;
-      const cols = 10;
-      const spacingX = 1.35;
-      const spacingZ = 2.0;
-
-      for (let i = 0; i < 20; i++) {
-        const bNum = 195 + i; // M1..M20
-        const disp = `M${i + 1}`;
-        const boxObj = boxes.find((b) => Number(b.boxNumber) === bNum) || {
-          boxNumber: bNum,
-          displayNumber: disp,
-          code: `M-${i + 1}`,
-          rackId: 20,
-          rackName: 'MANEKIN',
-          category: 'SAMPLE',
-          picName: '',
-        };
-        const mItems = getItemsInBox(bNum);
-        totalManItems += mItems.length;
-
-        const col = i % cols;
-        const row = Math.floor(i / cols); // 0..1
-        const mx = (col - (cols - 1) / 2) * spacingX;
-        const mz = (row - 0.5) * spacingZ;
-
-        // Stand base + pole
-        const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.08, 16), baseDiskMat);
-        disk.position.set(mx, 0.04, mz);
-        disk.receiveShadow = true;
-        manGroup.add(disk);
-
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.45, 10), poleMat);
-        pole.position.set(mx, 0.78, mz);
-        manGroup.add(pole);
-
-        // Clickable Mannequin Torso (tinted fuchsia when occupied, warm linen when empty)
-        const torsoMat = new THREE.MeshStandardMaterial({
-          color: mItems.length > 0 ? 0xc026d3 : 0xf1e8dc,
-          roughness: 0.55,
-          metalness: 0.08,
-          emissive: new THREE.Color(0x000000),
-          emissiveIntensity: 0,
-        });
-        const torsoMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.19, 1.05, 14), torsoMat);
-        torsoMesh.scale.set(1.15, 1, 0.72);
-        torsoMesh.position.set(mx, 1.85, mz);
-        torsoMesh.castShadow = true;
-        torsoMesh.receiveShadow = true;
-        torsoMesh.userData = {
-          boxNumber: bNum,
-          code: boxObj.code,
-          rackId: 20,
-          rackName: 'MANEKIN',
-          category: 'SAMPLE',
-          picName: '',
-          baseColor: 0xc026d3,
-          initialLocalX: mx,
-          initialLocalY: 1.85,
-          initialLocalZ: mz,
-          initialX: manPos.x + mx,
-          initialY: 1.85,
-          initialZ: manPos.z + mz,
-        };
-        manGroup.add(torsoMesh);
-        boxMeshes.push(torsoMesh);
-
-        // Head knob
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), headMat);
-        head.position.set(mx, 2.55, mz);
-        head.castShadow = true;
-        manGroup.add(head);
-
-        // Mini label badge above each mannequin (M1..M20)
-        const mc = document.createElement('canvas');
-        mc.width = 128;
-        mc.height = 64;
-        const mctx = mc.getContext('2d');
-        mctx.fillStyle = mItems.length > 0 ? '#a21caf' : '#334155';
-        mctx.beginPath();
-        mctx.roundRect(6, 6, 116, 52, 14);
-        mctx.fill();
-        mctx.fillStyle = '#ffffff';
-        mctx.font = 'bold 30px monospace';
-        mctx.textAlign = 'center';
-        mctx.textBaseline = 'middle';
-        mctx.fillText(disp, 64, 33);
-        const mtex = new THREE.CanvasTexture(mc);
-        mtex.colorSpace = THREE.SRGBColorSpace;
-        const mspr = new THREE.Sprite(new THREE.SpriteMaterial({ map: mtex, transparent: true }));
-        mspr.scale.set(0.75, 0.38, 1);
-        mspr.position.set(mx, 2.95, mz);
-        manGroup.add(mspr);
-      }
-
-      scene.add(manGroup);
-      lemariGroupsRef.current.set(20, manGroup);
-
-      const manSign = createZoneSignSprite(
-        'AREA MANEKIN (M1 - M20)',
-        `20 Manekin • ${totalManItems} Item Terpasang`,
-        '#86198f',
-        '#f0abfc'
-      );
-      manSign.position.set(manPos.x, 4.15, manPos.z);
-      scene.add(manSign);
-      lemariSpritesRef.current.set(20, manSign);
-    }
-
-    // 8. Lemari Putih Besar (rackId 21 -> LP1, internal boxNumber 215)
+    // 7. Lemari Putih Besar (rackId 21 -> LP1, internal boxNumber 215)
     {
       const lpPos = lemariPositionsRef.current[21] || DEFAULT_LEMARI_POSITIONS[21];
       const lpGroup = new THREE.Group();
@@ -2315,7 +2193,6 @@ export const Warehouse3DView = ({
                 ))}
                 <option value={18}>RAK GANTUNG 1</option>
                 <option value={19}>RAK GANTUNG 2</option>
-                <option value={20}>AREA MANEKIN (M1 - M20)</option>
                 <option value={21}>LEMARI PUTIH BESAR (LP1)</option>
                 <option value={22}>RAK DINDING (1 - 12)</option>
               </select>
